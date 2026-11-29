@@ -93,11 +93,26 @@ void LaunchController::decideAccount()
         m_accountToUse = accounts->at(instanceAccountIndex);
     }
 
+    if (!m_accountToUse && !m_offlineName.isEmpty()) {
+        m_accountToUse = MinecraftAccount::createOffline(m_offlineName);
+    }
+
+    if (!m_accountToUse && m_wantedLaunchMode == LaunchMode::Offline && accounts->count() == 0) {
+        bool ok = false;
+        auto name = askOfflineName("Player", &ok);
+        if (ok && !name.isEmpty()) {
+            m_accountToUse = MinecraftAccount::createOffline(name);
+            accounts->addAccount(m_accountToUse);
+            accounts->setDefaultAccount(m_accountToUse);
+            return;
+        }
+    }
+
     if (!accounts->anyAccountIsValid()) {
         // Tell the user they need to log in at least one account in order to play.
         auto reply = CustomMessageBox::selectable(m_parentWidget, tr("No Accounts"),
-                                                  tr("In order to play Minecraft, you must have at least one Microsoft "
-                                                     "account which owns Minecraft logged in. "
+                                                  tr("In order to play Minecraft, you must have at least one account "
+                                                     "added (Microsoft or Offline).\n"
                                                      "Would you like to open the account manager to add an account now?"),
                                                   QMessageBox::Information, QMessageBox::Yes | QMessageBox::No)
                          ->exec();
@@ -132,6 +147,11 @@ LaunchDecision LaunchController::decideLaunchMode()
 {
     if (!m_accountToUse || m_wantedLaunchMode == LaunchMode::Demo) {
         m_actualLaunchMode = LaunchMode::Demo;
+        return LaunchDecision::Continue;
+    }
+
+    if (m_accountToUse->accountType() == AccountType::Offline) {
+        m_actualLaunchMode = m_wantedLaunchMode == LaunchMode::Offline ? LaunchMode::Offline : LaunchMode::Normal;
         return LaunchDecision::Continue;
     }
 
@@ -309,7 +329,12 @@ void LaunchController::login()
     m_session->launchMode = m_actualLaunchMode;
     m_accountToUse->fillSession(m_session);
 
-    if (m_accountToUse->accountType() != AccountType::Offline) {
+    if (m_accountToUse->accountType() == AccountType::Offline) {
+        if (!m_offlineName.isEmpty()) {
+            m_session->player_name = m_offlineName;
+            m_session->uuid = MinecraftAccount::uuidFromUsername(m_offlineName).toString(QUuid::Id128);
+        }
+    } else {
         if (m_actualLaunchMode == LaunchMode::Normal && !m_accountToUse->hasProfile()) {
             // Now handle setting up a profile name here...
             if (ProfileSetupDialog dialog(m_accountToUse, m_parentWidget); dialog.exec() != QDialog::Accepted) {
@@ -398,10 +423,12 @@ void LaunchController::launchInstance()
     if (m_actualLaunchMode == LaunchMode::Normal) {
         online_mode = "online";
 
-        // Prepend Server Status
-        const QStringList servers = { "login.microsoftonline.com", "session.minecraft.net", "textures.minecraft.net", "api.mojang.com" };
+        if (m_accountToUse && m_accountToUse->accountType() != AccountType::Offline) {
+            // Prepend Server Status
+            const QStringList servers = { "login.microsoftonline.com", "session.minecraft.net", "textures.minecraft.net", "api.mojang.com" };
 
-        m_launcher->prependStep(makeShared<PrintServers>(m_launcher, servers));
+            m_launcher->prependStep(makeShared<PrintServers>(m_launcher, servers));
+        }
     } else {
         online_mode = m_actualLaunchMode == LaunchMode::Demo ? "demo" : "offline";
     }
