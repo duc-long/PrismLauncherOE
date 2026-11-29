@@ -6,7 +6,7 @@
 </picture>
 </p>
 
-<h1 align="center">Prism Launcher (Community Edition & Performance Fork)</h1>
+<h1 align="center">Prism Launcher (Offline Edition)</h1>
 
 <p align="center">
   <b>A lightweight, privacy-focused, high-performance Minecraft launcher with native offline skin management, unrestricted multiplayer freedom, and hardware-tailored CPU/GPU scheduling.</b>

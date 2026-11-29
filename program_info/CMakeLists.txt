@@ -9,9 +9,9 @@ if(UNIX)
 endif()
 
 set(Launcher_CommonName "PrismLauncher")
-set(Launcher_DisplayName "Prism Launcher")
+set(Launcher_DisplayName "Prism Launcher (Offline Edition)")
 set(Launcher_AppID "org.prismlauncher.PrismLauncher")
-set(Launcher_Domain "prismlauncher.org")
+set(Launcher_Domain "github.com/duc-long/PrismLauncher")
 set(Launcher_Git "https://github.com/duc-long/PrismLauncher")
 
 set(Launcher_Name "${Launcher_CommonName}" PARENT_SCOPE)
