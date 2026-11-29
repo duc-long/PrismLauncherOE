@@ -61,6 +61,7 @@
 #include "minecraft/launch/ClaimAccount.h"
 #include "minecraft/launch/CreateGameFolders.h"
 #include "minecraft/launch/EnsureAvailableMemory.h"
+#include "performance/JvmOptimizer.h"
 #include "minecraft/launch/EnsureOfflineLibraries.h"
 #include "minecraft/launch/ExtractNatives.h"
 #include "minecraft/launch/LauncherPartLaunch.h"
@@ -619,19 +620,10 @@ QStringList MinecraftInstance::javaArguments()
         "minecraft.exe.heapdump");
 #endif
 
-    // High performance GC optimization for smoother gameplay (especially for Intel Iris Xe shared memory)
-    QString extraArgsJoined = extraArguments().join(' ');
-    if (!extraArgsJoined.contains("-XX:+Use") && !extraArgsJoined.contains("-XX:MaxGCPauseMillis")) {
-        args << "-XX:+UnlockExperimentalVMOptions";
-        args << "-XX:+UseG1GC";
-        args << "-XX:G1NewSizePercent=20";
-        args << "-XX:G1ReservePercent=20";
-        args << "-XX:MaxGCPauseMillis=25";
-        args << "-XX:G1HeapRegionSize=32M";
-        args << "-XX:+AlwaysPreTouch";
-        args << "-XX:+UseStringDeduplication";
-        args << "-XX:+ParallelRefProcEnabled";
-    }
+    // Balanced JVM GC & memory optimizations
+    int min = settings()->get("MinMemAlloc").toInt();
+    int max = settings()->get("MaxMemAlloc").toInt();
+    args.append(Performance::JvmOptimizer::getOptimizedJvmArgs(extraArguments(), min, max));
 
     // LWJGL2 reads `LWJGL_DISABLE_XRANDR` to force disable xrandr usage and fall back to xf86videomode.
     // It *SHOULD* check for the executable to exist before trying to use it for queries but it doesnt,
@@ -643,8 +635,6 @@ QStringList MinecraftInstance::javaArguments()
     }
 #endif
 
-    int min = settings()->get("MinMemAlloc").toInt();
-    int max = settings()->get("MaxMemAlloc").toInt();
     if (min < max) {
         args << QString("-Xms%1m").arg(min);
         args << QString("-Xmx%1m").arg(max);
@@ -769,11 +759,6 @@ QProcessEnvironment MinecraftInstance::createLaunchEnvironment()
         env.insert("GALLIUM_DRIVER", "zink");
         env.insert("LIBGL_KOPPER_DRI2", "1");
     }
-#endif
-
-#if defined(Q_OS_WIN)
-    // Windows graphics compatibility shim bypass
-    env.insert("SHIM_MCCOMPAT", "0xD");
 #endif
     return env;
 }

@@ -19,6 +19,7 @@
 #include "EnsureAvailableMemory.h"
 
 #include "HardwareInfo.h"
+#include "performance/MemoryManager.h"
 #include "ui/dialogs/CustomMessageBox.h"
 
 EnsureAvailableMemory::EnsureAvailableMemory(LaunchTask* parent, MinecraftInstance* instance) : LaunchStep(parent), m_instance(instance) {}
@@ -78,18 +79,32 @@ void EnsureAvailableMemory::executeTask()
     const uint64_t settingMax = m_instance->settings()->get("MaxMemAlloc").toUInt();
     const uint64_t max = std::max(settingMin, settingMax);
 
-    if (static_cast<double>(max) * 0.7 > static_cast<double>(available)) {
+    auto memStatus = Performance::MemoryManager::checkMemory(settingMin, settingMax);
+    if (!memStatus.adviceMessage.isEmpty()) {
+        emit logLine(memStatus.adviceMessage, MessageLevel::Launcher);
+    }
+
+    if (memStatus.isLowMemory) {
         bool shouldAbort = false;
 
         if (m_instance->settings()->get("LowMemWarning").toBool()) {
+            QString warningText = tr("There might not be enough free RAM to launch this instance with the current memory settings.\n\n"
+                                     "Maximum allocated: %1 MiB\nFree: %2 MiB (out of %3 MiB total)\n\n")
+                                      .arg(max)
+                                      .arg(available)
+                                      .arg(HardwareInfo::totalRamMiB());
+
+            if (memStatus.isIntegratedGpu) {
+                warningText += tr("Notice: Integrated GPUs (Intel Iris Xe) share system RAM for VRAM. Allocating too much heap starves VRAM and causes stuttering.\n"
+                                  "Recommended max heap: %1 MiB.\n\n")
+                                   .arg(memStatus.recommendedMaxHeapMiB);
+            }
+
+            warningText += tr("Launch anyway? This may cause slowdowns in the game and your system.");
+
             auto* dialog = CustomMessageBox::selectable(
                 nullptr, tr("Low free memory"),
-                tr("There might not be enough free RAM to launch this instance with the current memory settings.\n\n"
-                   "Maximum allocated: %1 MiB\nFree: %2 MiB (out of %3 MiB total)\n\n"
-                   "Launch anyway? This may cause slowdowns in the game and your system.")
-                    .arg(max)
-                    .arg(available)
-                    .arg(HardwareInfo::totalRamMiB()),
+                warningText,
                 QMessageBox::Icon::Warning, QMessageBox::StandardButton::Yes | QMessageBox::StandardButton::No,
                 QMessageBox::StandardButton::No);
 

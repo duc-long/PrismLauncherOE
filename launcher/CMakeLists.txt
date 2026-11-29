@@ -778,6 +778,14 @@ SET(LAUNCHER_SOURCES
     HardwareInfo.cpp
     HardwareInfo.h
 
+    # Performance modules
+    performance/MemoryManager.h
+    performance/MemoryManager.cpp
+    performance/JvmOptimizer.h
+    performance/JvmOptimizer.cpp
+    performance/CpuScheduler.h
+    performance/CpuScheduler.cpp
+
     # console utils
     console/Console.h
 
