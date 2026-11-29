@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "JvmOptimizer.h"
+#include "MemoryManager.h"
 #include <QThread>
 
 namespace Performance {
@@ -13,10 +14,10 @@ QStringList JvmOptimizer::getOptimizedJvmArgs(const QStringList& userExtraArgs, 
     QString extraJoined = userExtraArgs.join(' ');
 
     // 1. TDP Protection & Concurrency Capping
-    // On Alder Lake (e.g. i5-1240P with 4P+8E = 16 threads), JVM defaulting to 16 threads draws >40W,
-    // which starves the shared 28W TDP power envelope and throttles Iris Xe GPU down to 400MHz.
-    // Capping ActiveProcessorCount to 8 preserves package power headroom so Iris Xe stays at full 1300MHz boost.
-    if (QThread::idealThreadCount() > 8 && !extraJoined.contains("-XX:ActiveProcessorCount")) {
+    // Only cap processor count if the machine is using an integrated GPU sharing TDP,
+    // or if it has hybrid architecture. On dedicated GPU machines (e.g. RTX / Radeon RX),
+    // CPU and GPU have separate power budgets, so we do not restrict processor count!
+    if (MemoryManager::isIntegratedGpu() && QThread::idealThreadCount() > 8 && !extraJoined.contains("-XX:ActiveProcessorCount")) {
         args << "-XX:ActiveProcessorCount=8";
     }
 

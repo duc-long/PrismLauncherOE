@@ -169,7 +169,7 @@ QString CpuScheduler::onGameStarting(qint64 gamePid)
     setEcoQoS(hLauncher, true);
 
     // If hybrid architecture (Alder Lake / Raptor Lake) detected, pin Launcher strictly to E-Cores!
-    if (pfnSetDefaultCpuSets && !eCoreSetIds.empty()) {
+    if (pfnSetDefaultCpuSets && !pCoreSetIds.empty() && !eCoreSetIds.empty()) {
         pfnSetDefaultCpuSets(hLauncher, eCoreSetIds.data(), static_cast<ULONG>(eCoreSetIds.size()));
         result = QString("Applied Hybrid CPU Scheduling: %1 P-Cores, %2 E-Cores detected. "
                          "Minecraft boosted (Above Normal & EcoQoS off); Launcher restricted to E-Cores (EcoQoS on).")

@@ -33,6 +33,9 @@ uint64_t MemoryManager::calculateOptimalHeap(uint64_t configuredMaxMiB)
     uint64_t total = getTotalMemoryMiB();
     bool igpu = isIntegratedGpu();
 
+    if (total <= 3072) {
+        return std::min<uint64_t>(configuredMaxMiB, 1024);
+    }
     if (igpu && total <= 16384) {
         // Iris Xe needs at least 2 GB reserved for shared VRAM and Windows needs 2.5 GB.
         // Capping at 4096 MiB ensures VRAM and system never page to SSD.
@@ -49,7 +52,13 @@ MemoryStatus MemoryManager::checkMemory(uint64_t configuredMinMiB, uint64_t conf
     status.isIntegratedGpu = isIntegratedGpu();
 
     // Recommend optimal heap based on total RAM and GPU architecture
-    if (status.totalRamMiB <= 8192) {
+    if (status.totalRamMiB <= 3072) {
+        status.recommendedMinHeapMiB = 512;
+        status.recommendedMaxHeapMiB = 1024;
+    } else if (status.totalRamMiB <= 4096) {
+        status.recommendedMinHeapMiB = 512;
+        status.recommendedMaxHeapMiB = status.isIntegratedGpu ? 1536 : 2048;
+    } else if (status.totalRamMiB <= 8192) {
         status.recommendedMinHeapMiB = 1024;
         status.recommendedMaxHeapMiB = status.isIntegratedGpu ? 3072 : 3584;
     } else if (status.totalRamMiB <= 16384) {
@@ -62,8 +71,14 @@ MemoryStatus MemoryManager::checkMemory(uint64_t configuredMinMiB, uint64_t conf
 
     uint64_t maxMem = std::max(configuredMinMiB, configuredMaxMiB);
 
-    // If integrated GPU and user assigned too much RAM, VRAM starvation occurs
-    if (status.isIntegratedGpu && maxMem > 5120 && status.totalRamMiB <= 16384) {
+    if (status.totalRamMiB <= 3072) {
+        status.isLowMemory = true;
+        status.adviceMessage = QString(
+            "Low system RAM detected (%1 MiB). Windows and background services leave very little memory. "
+            "Allocating more than %2 MiB may cause severe paging or crash. Recommend older Minecraft versions (<=1.12.2).")
+            .arg(status.totalRamMiB)
+            .arg(status.recommendedMaxHeapMiB);
+    } else if (status.isIntegratedGpu && maxMem > 5120 && status.totalRamMiB <= 16384) {
         status.isLowMemory = true;
         status.adviceMessage = QString(
             "Integrated GPU detected (shared UMA memory). Allocating %1 MiB leaves limited memory for Iris Xe VRAM and may cause stuttering. Recommended max heap: %2 MiB.")
