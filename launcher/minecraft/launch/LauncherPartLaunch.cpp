@@ -47,6 +47,25 @@
 #include "gamemode_client.h"
 #endif
 
+#if defined(Q_OS_WIN)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#ifndef PROCESS_POWER_THROTTLING_CURRENT_VERSION
+typedef struct _PROCESS_POWER_THROTTLING_STATE {
+    ULONG Version;
+    ULONG ControlMask;
+    ULONG StateMask;
+} PROCESS_POWER_THROTTLING_STATE, *PPROCESS_POWER_THROTTLING_STATE;
+#define PROCESS_POWER_THROTTLING_CURRENT_VERSION 1
+#define PROCESS_POWER_THROTTLING_EXECUTION_SPEED 0x1
+#endif
+#ifndef ProcessPowerThrottling
+#define ProcessPowerThrottling ((PROCESS_INFORMATION_CLASS)4)
+#endif
+#endif
+
 LauncherPartLaunch::LauncherPartLaunch(LaunchTask* parent)
     : LaunchStep(parent)
     , m_process(parent->instance()->getJavaVersion().defaultsToUtf8() ? QStringConverter::Utf8 : QStringConverter::System)
@@ -207,6 +226,34 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
         case LoggedProcess::Running:
             emit logLine(QString("Minecraft process ID: %1\n\n").arg(m_process.processId()), MessageLevel::Launcher);
             m_parent->setPid(m_process.processId());
+
+#if defined(Q_OS_WIN)
+            {
+                auto pid = m_process.processId();
+                if (pid != 0) {
+                    HANDLE hProcess = OpenProcess(PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, static_cast<DWORD>(pid));
+                    if (hProcess) {
+                        // 1. Boost Minecraft priority above normal to prevent background tasks from causing micro-stutters
+                        SetPriorityClass(hProcess, ABOVE_NORMAL_PRIORITY_CLASS);
+
+                        // 2. Disable Windows 11 EcoQoS (Power Throttling) for Minecraft
+                        // This ensures all CPU P-cores run at full performance without being throttled
+                        PROCESS_POWER_THROTTLING_STATE powerThrottling;
+                        RtlZeroMemory(&powerThrottling, sizeof(powerThrottling));
+                        powerThrottling.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
+                        powerThrottling.ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
+                        powerThrottling.StateMask = 0; // Turn off EcoQoS throttling
+                        SetProcessInformation(hProcess, ProcessPowerThrottling, &powerThrottling, sizeof(powerThrottling));
+
+                        CloseHandle(hProcess);
+                        emit logLine("Applied Windows performance boost: Above Normal priority & disabled EcoQoS\n", MessageLevel::Launcher);
+                    }
+                }
+                // 3. Trim Prism Launcher's memory working set to free up RAM for Intel Iris Xe shared VRAM
+                SetProcessWorkingSetSize(GetCurrentProcess(), static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1));
+            }
+#endif
+
             // send the launch script to the launcher part
             m_process.write(m_launchScript.toUtf8());
 

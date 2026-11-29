@@ -619,6 +619,20 @@ QStringList MinecraftInstance::javaArguments()
         "minecraft.exe.heapdump");
 #endif
 
+    // High performance GC optimization for smoother gameplay (especially for Intel Iris Xe shared memory)
+    QString extraArgsJoined = extraArguments().join(' ');
+    if (!extraArgsJoined.contains("-XX:+Use") && !extraArgsJoined.contains("-XX:MaxGCPauseMillis")) {
+        args << "-XX:+UnlockExperimentalVMOptions";
+        args << "-XX:+UseG1GC";
+        args << "-XX:G1NewSizePercent=20";
+        args << "-XX:G1ReservePercent=20";
+        args << "-XX:MaxGCPauseMillis=25";
+        args << "-XX:G1HeapRegionSize=32M";
+        args << "-XX:+AlwaysPreTouch";
+        args << "-XX:+UseStringDeduplication";
+        args << "-XX:+ParallelRefProcEnabled";
+    }
+
     // LWJGL2 reads `LWJGL_DISABLE_XRANDR` to force disable xrandr usage and fall back to xf86videomode.
     // It *SHOULD* check for the executable to exist before trying to use it for queries but it doesnt,
     // so WE can and force disable xrandr if it is not available.
@@ -755,6 +769,11 @@ QProcessEnvironment MinecraftInstance::createLaunchEnvironment()
         env.insert("GALLIUM_DRIVER", "zink");
         env.insert("LIBGL_KOPPER_DRI2", "1");
     }
+#endif
+
+#if defined(Q_OS_WIN)
+    // Windows graphics compatibility shim bypass
+    env.insert("SHIM_MCCOMPAT", "0xD");
 #endif
     return env;
 }
