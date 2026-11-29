@@ -37,6 +37,7 @@
 
 #include <QByteArray>
 #include <QDomDocument>
+#include <QFile>
 
 #include <QDebug>
 #include <utility>
@@ -48,7 +49,7 @@ void NewsChecker::reloadNews()
 {
     if (m_feedUrl.isEmpty() || m_feedUrl.contains("prismlauncher.org")) {
         m_entry = APPLICATION->metacache()->resolveEntry("feed", "feed.xml");
-        if (m_entry && m_entry->isLocal()) {
+        if (m_entry && QFile::exists(m_entry->getFullPath())) {
             QFile::remove(m_entry->getFullPath());
         }
         m_newsEntries.clear();
