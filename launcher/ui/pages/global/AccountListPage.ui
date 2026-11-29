@@ -56,6 +56,7 @@
    <addaction name="actionAddOffline"/>
    <addaction name="actionRefresh"/>
    <addaction name="actionRemove"/>
+   <addaction name="actionRename"/>
    <addaction name="actionSetDefault"/>
    <addaction name="actionNoDefault"/>
    <addaction name="actionMoveUp"/>
@@ -105,6 +106,11 @@
   <action name="actionRemove">
    <property name="text">
     <string>Remo&amp;ve</string>
+   </property>
+  </action>
+  <action name="actionRename">
+   <property name="text">
+    <string>Re&amp;name</string>
    </property>
   </action>
   <action name="actionMoveUp">

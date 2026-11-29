@@ -169,6 +169,46 @@ void AccountListPage::on_actionRemove_triggered()
     }
 }
 
+void AccountListPage::on_actionRename_triggered()
+{
+    QModelIndexList selection = ui->listView->selectionModel()->selectedIndexes();
+    if (selection.isEmpty()) {
+        return;
+    }
+
+    QModelIndex selected = selection.first();
+    MinecraftAccountPtr account = selected.data(AccountList::PointerRole).value<MinecraftAccountPtr>();
+    if (!account || account->accountType() != AccountType::Offline) {
+        return;
+    }
+
+    ChooseOfflineNameDialog dialog(tr("Please enter your new username for this offline account."), this);
+    dialog.setWindowTitle(tr("Rename Offline Account"));
+    dialog.setUsername(account->profileName());
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    QString newName = dialog.getUsername();
+    if (newName.isEmpty() || newName == account->profileName()) {
+        return;
+    }
+
+    for (int i = 0; i < m_accounts->count(); i++) {
+        auto existing = m_accounts->at(i);
+        if (existing != account && existing->profileName().compare(newName, Qt::CaseInsensitive) == 0) {
+            CustomMessageBox::selectable(this, tr("Error"),
+                                         tr("An account with the username '%1' already exists.").arg(newName),
+                                         QMessageBox::Warning)
+                ->exec();
+            return;
+        }
+    }
+
+    account->renameOffline(newName);
+    updateButtonStates();
+}
+
 void AccountListPage::on_actionRefresh_triggered()
 {
     QModelIndexList selection = ui->listView->selectionModel()->selectedIndexes();
@@ -201,6 +241,7 @@ void AccountListPage::updateButtonStates()
     bool hasSelection = !selection.empty();
     bool accountIsReady = false;
     bool accountIsOnline = false;
+    bool accountIsOffline = false;
     bool accountCanMoveUp = false;
     bool accountCanMoveDown = false;
     if (hasSelection) {
@@ -208,12 +249,14 @@ void AccountListPage::updateButtonStates()
         MinecraftAccountPtr account = selected.data(AccountList::PointerRole).value<MinecraftAccountPtr>();
         accountIsReady = !account->isActive();
         accountIsOnline = account->accountType() != AccountType::Offline;
+        accountIsOffline = account->accountType() == AccountType::Offline;
 
         accountCanMoveUp = selected.row() > 0;
         int indexOfLast = m_accounts->count() - 1;
         accountCanMoveDown = selected.row() < indexOfLast;
     }
     ui->actionRemove->setEnabled(accountIsReady);
+    ui->actionRename->setEnabled(accountIsReady && accountIsOffline);
     ui->actionSetDefault->setEnabled(accountIsReady);
     ui->actionManageSkins->setEnabled(accountIsReady && accountIsOnline);
     ui->actionRefresh->setEnabled(accountIsReady && accountIsOnline);
