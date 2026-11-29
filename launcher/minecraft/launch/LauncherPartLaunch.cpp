@@ -208,12 +208,11 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
             emitSucceeded();
             break;
         }
-        case LoggedProcess::Running:
+        case LoggedProcess::Running: {
             emit logLine(QString("Minecraft process ID: %1\n\n").arg(m_process.processId()), MessageLevel::Launcher);
             m_parent->setPid(m_process.processId());
 
-            QString schedInfo = Performance::CpuScheduler::onGameStarting(m_process.processId());
-            emit logLine(schedInfo + "\n\n", MessageLevel::Launcher);
+            emit logLine(Performance::CpuScheduler::onGameStarting(m_process.processId()) + "\n\n", MessageLevel::Launcher);
 
             // send the launch script to the launcher part
             m_process.write(m_launchScript.toUtf8());
@@ -221,6 +220,9 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
             mayProceed = true;
             emit readyForLaunch();
             break;
+        }
+        case LoggedProcess::NotRunning:
+        case LoggedProcess::Starting:
         default:
             break;
     }
