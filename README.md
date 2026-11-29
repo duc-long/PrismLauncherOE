@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/duc-long/PrismLauncher/actions"><img src="https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncher/build.yml?branch=develop&label=Build&style=flat-square" alt="Build Status"></a>
-  <a href="https://github.com/duc-long/PrismLauncher/actions"><img src="https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncher/nix.yml?branch=develop&label=Nix%20Checks&style=flat-square" alt="Nix Status"></a>
+  <a href="https://github.com/duc-long/PrismLauncherOE/actions"><img src="https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncherOE/build.yml?branch=develop&label=Build&style=flat-square" alt="Build Status"></a>
+  <a href="https://github.com/duc-long/PrismLauncherOE/actions"><img src="https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncherOE/nix.yml?branch=develop&label=Nix%20Checks&style=flat-square" alt="Nix Status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
@@ -84,12 +84,12 @@ Automated builds for all supported platforms are generated continuously via GitH
 
 | Platform | Build Type | Status | Download Link |
 | :--- | :--- | :--- | :--- |
-| **Windows x64** | MSVC Release | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncher/build.yml?branch=develop&label=MSVC&style=flat-square)](https://github.com/duc-long/PrismLauncher/actions) | [Latest Windows Build](https://github.com/duc-long/PrismLauncher/actions?query=branch%3Adevelop+is%3Asuccess) |
-| **Windows ARM64** | MSVC ARM64 Release | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncher/build.yml?branch=develop&label=ARM64&style=flat-square)](https://github.com/duc-long/PrismLauncher/actions) | [Latest ARM64 Build](https://github.com/duc-long/PrismLauncher/actions?query=branch%3Adevelop+is%3Asuccess) |
-| **Linux x86_64** | Portable Tarball | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncher/build.yml?branch=develop&label=Linux&style=flat-square)](https://github.com/duc-long/PrismLauncher/actions) | [Latest Linux Build](https://github.com/duc-long/PrismLauncher/actions?query=branch%3Adevelop+is%3Asuccess) |
-| **macOS** | Universal Bundle | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncher/build.yml?branch=develop&label=macOS&style=flat-square)](https://github.com/duc-long/PrismLauncher/actions) | [Latest macOS Build](https://github.com/duc-long/PrismLauncher/actions?query=branch%3Adevelop+is%3Asuccess) |
+| **Windows x64** | MSVC Release | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncherOE/build.yml?branch=develop&label=MSVC&style=flat-square)](https://github.com/duc-long/PrismLauncherOE/actions) | [Latest Windows Build](https://github.com/duc-long/PrismLauncherOE/actions?query=branch%3Adevelop+is%3Asuccess) |
+| **Windows ARM64** | MSVC ARM64 Release | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncherOE/build.yml?branch=develop&label=ARM64&style=flat-square)](https://github.com/duc-long/PrismLauncherOE/actions) | [Latest ARM64 Build](https://github.com/duc-long/PrismLauncherOE/actions?query=branch%3Adevelop+is%3Asuccess) |
+| **Linux x86_64** | Portable Tarball | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncherOE/build.yml?branch=develop&label=Linux&style=flat-square)](https://github.com/duc-long/PrismLauncherOE/actions) | [Latest Linux Build](https://github.com/duc-long/PrismLauncherOE/actions?query=branch%3Adevelop+is%3Asuccess) |
+| **macOS** | Universal Bundle | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncherOE/build.yml?branch=develop&label=macOS&style=flat-square)](https://github.com/duc-long/PrismLauncherOE/actions) | [Latest macOS Build](https://github.com/duc-long/PrismLauncherOE/actions?query=branch%3Adevelop+is%3Asuccess) |
 
-1. Go to the [GitHub Actions tab](https://github.com/duc-long/PrismLauncher/actions).
+1. Go to the [GitHub Actions tab](https://github.com/duc-long/PrismLauncherOE/actions).
 2. Select the latest successful workflow run on the `develop` branch.
 3. Scroll down to the **Artifacts** section and download the package for your operating system.
 
@@ -111,8 +111,8 @@ Automated builds for all supported platforms are generated continuously via GitH
 
 ```bash
 # Clone the repository
-git clone https://github.com/duc-long/PrismLauncher.git
-cd PrismLauncher
+git clone https://github.com/duc-long/PrismLauncherOE.git
+cd PrismLauncherOE
 
 # Configure CMake build directory
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

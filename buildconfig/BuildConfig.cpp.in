@@ -64,7 +64,7 @@ Config::Config()
     BUILD_DATE = "@Launcher_BUILD_TIMESTAMP@";
     UPDATER_GITHUB_REPO = "@Launcher_UPDATER_GITHUB_REPO@";
     if (UPDATER_GITHUB_REPO.isEmpty() || UPDATER_GITHUB_REPO.contains("PrismLauncher/PrismLauncher")) {
-        UPDATER_GITHUB_REPO = "https://github.com/duc-long/PrismLauncher";
+        UPDATER_GITHUB_REPO = "https://github.com/duc-long/PrismLauncherOE";
     }
 
     COMPILER_NAME = "@Launcher_COMPILER_NAME@";

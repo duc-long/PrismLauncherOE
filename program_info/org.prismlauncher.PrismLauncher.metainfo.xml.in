@@ -28,11 +28,11 @@
   <releases>
     <release version="@Launcher_VERSION_NAME@" date="@Launcher_BUILD_TIMESTAMP@"></release>
   </releases>
-  <url type="homepage">https://github.com/duc-long/PrismLauncher</url>
-  <url type="bugtracker">https://github.com/duc-long/PrismLauncher/issues</url>
-  <url type="help">https://github.com/duc-long/PrismLauncher#readme</url>
-  <url type="vcs-browser">https://github.com/duc-long/PrismLauncher</url>
-  <url type="contribute">https://github.com/duc-long/PrismLauncher/blob/develop/CONTRIBUTING.md</url>
+  <url type="homepage">https://github.com/duc-long/PrismLauncherOE</url>
+  <url type="bugtracker">https://github.com/duc-long/PrismLauncherOE/issues</url>
+  <url type="help">https://github.com/duc-long/PrismLauncherOE#readme</url>
+  <url type="vcs-browser">https://github.com/duc-long/PrismLauncherOE</url>
+  <url type="contribute">https://github.com/duc-long/PrismLauncherOE/blob/develop/CONTRIBUTING.md</url>
   <content_rating type="oars-1.1">
     <content_attribute id="violence-fantasy">moderate</content_attribute>
     <content_attribute id="social-chat">intense</content_attribute>

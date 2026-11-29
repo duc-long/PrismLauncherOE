@@ -7,7 +7,7 @@ body:
     value: |
       Before submitting a bug report, please make sure you have read this *entire* form, and that:
       * Your bug is not caused by Minecraft or any mods you have installed.
-      * Your issue has not been reported before, [make sure to use the search function!](https://github.com/duc-long/PrismLauncher/issues)
+      * Your issue has not been reported before, [make sure to use the search function!](https://github.com/duc-long/PrismLauncherOE/issues)
 
       **Do not forget to give your issue a descriptive title.** "Bug in the instance screen" makes it hard to distinguish issues at a glance.
 - type: dropdown
