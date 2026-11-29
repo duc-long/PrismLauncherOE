@@ -3,6 +3,7 @@
 
 #include <QStringList>
 #include <cstdint>
+#include "java/JavaVersion.h"
 
 namespace Performance {
 
@@ -15,6 +16,7 @@ public:
      * Algorithms applied:
      * 1. Concurrency Capping (TDP Protection): Limits ActiveProcessorCount to 8 on high-core CPUs,
      *    preventing CPU threads from starving the shared 28W TDP package and causing Iris Xe GPU throttle.
+     *    Strictly version-checked: Only applied if Java supports ActiveProcessorCount (Java 8u191+ / Java 9+).
      * 2. JIT Burst Control: Limits CICompilerCount to 2 and enables TieredCompilation to eliminate
      *    compilation stutter spikes during chunk generation.
      * 3. GC Pause Pacing: Uses balanced G1GC (100ms pause target, ParallelRefProcEnabled) or Generational
@@ -23,7 +25,7 @@ public:
      *    RAM for Iris Xe shared VRAM.
      * 5. DisableExplicitGC: Prevents mods from triggering full stop-the-world System.gc().
      */
-    static QStringList getOptimizedJvmArgs(const QStringList& userExtraArgs, uint64_t minMemMiB, uint64_t maxMemMiB, int javaMajorVersion = 0);
+    static QStringList getOptimizedJvmArgs(const QStringList& userExtraArgs, uint64_t minMemMiB, uint64_t maxMemMiB, const JavaVersion& javaVersion);
 };
 
 } // namespace Performance

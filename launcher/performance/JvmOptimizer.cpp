@@ -5,7 +5,7 @@
 
 namespace Performance {
 
-QStringList JvmOptimizer::getOptimizedJvmArgs(const QStringList& userExtraArgs, uint64_t minMemMiB, uint64_t maxMemMiB, int javaMajorVersion)
+QStringList JvmOptimizer::getOptimizedJvmArgs(const QStringList& userExtraArgs, uint64_t minMemMiB, uint64_t maxMemMiB, const JavaVersion& javaVersion)
 {
     Q_UNUSED(minMemMiB);
     Q_UNUSED(maxMemMiB);
@@ -14,10 +14,16 @@ QStringList JvmOptimizer::getOptimizedJvmArgs(const QStringList& userExtraArgs, 
     QString extraJoined = userExtraArgs.join(' ');
 
     // 1. TDP Protection & Concurrency Capping
-    // Only cap processor count if the machine is using an integrated GPU sharing TDP,
-    // or if it has hybrid architecture. On dedicated GPU machines (e.g. RTX / Radeon RX),
-    // CPU and GPU have separate power budgets, so we do not restrict processor count!
-    if (MemoryManager::isIntegratedGpu() && QThread::idealThreadCount() > 8 && !extraJoined.contains("-XX:ActiveProcessorCount")) {
+    // Only cap processor count if:
+    // a) Machine uses an integrated GPU sharing the 28W TDP package, AND
+    // b) Total logical core count > 8, AND
+    // c) Java version supports -XX:ActiveProcessorCount (Java 8u191+ or Java 9+).
+    // Older legacy Java 8 (e.g. 1.8.0_51 bundled with vanilla Minecraft) does not recognize this flag and will fail.
+    bool supportsActiveProcessorCount = javaVersion.isModular() ||
+                                        (javaVersion.major() == 8 && javaVersion.security() >= 191) ||
+                                        (javaVersion.major() > 8);
+
+    if (supportsActiveProcessorCount && MemoryManager::isIntegratedGpu() && QThread::idealThreadCount() > 8 && !extraJoined.contains("-XX:ActiveProcessorCount")) {
         args << "-XX:ActiveProcessorCount=8";
     }
 
@@ -33,7 +39,7 @@ QStringList JvmOptimizer::getOptimizedJvmArgs(const QStringList& userExtraArgs, 
     // 3. Garbage Collection & Memory Bus Bandwidth Preservation
     // Only apply balanced GC flags if the user has not configured custom GC flags
     if (!extraJoined.contains("-XX:+Use") && !extraJoined.contains("-XX:MaxGCPauseMillis")) {
-        if (javaMajorVersion >= 21 && extraJoined.contains("ZGC")) {
+        if (javaVersion.major() >= 21 && extraJoined.contains("ZGC")) {
             // Generational ZGC for Java 21+ with sub-millisecond pauses
             args << "-XX:+UnlockExperimentalVMOptions";
             args << "-XX:+UseZGC";

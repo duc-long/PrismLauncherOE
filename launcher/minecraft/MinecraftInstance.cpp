@@ -626,7 +626,7 @@ QStringList MinecraftInstance::javaArguments()
     int min = settings()->get("MinMemAlloc").toInt();
     int max = settings()->get("MaxMemAlloc").toInt();
     JavaVersion javaVersion = getJavaVersion();
-    args.append(Performance::JvmOptimizer::getOptimizedJvmArgs(extraArguments(), min, max, javaVersion.major()));
+    args.append(Performance::JvmOptimizer::getOptimizedJvmArgs(extraArguments(), min, max, javaVersion));
 
     // LWJGL2 reads `LWJGL_DISABLE_XRANDR` to force disable xrandr usage and fall back to xf86videomode.
     // It *SHOULD* check for the executable to exist before trying to use it for queries but it doesnt,
