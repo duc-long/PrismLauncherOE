@@ -1,116 +1,130 @@
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="/program_info/org.prismlauncher.PrismLauncher.logo-darkmode.svg">
-  <source media="(prefers-color-scheme: light)" srcset="/program_info/org.prismlauncher.PrismLauncher.logo.svg">
-  <img alt="Prism Launcher" src="/program_info/org.prismlauncher.PrismLauncher.logo.svg" width="40%">
+  <source media="(prefers-color-scheme: dark)" srcset="program_info/org.prismlauncher.PrismLauncher.logo-darkmode.svg">
+  <source media="(prefers-color-scheme: light)" srcset="program_info/org.prismlauncher.PrismLauncher.logo.svg">
+  <img alt="Prism Launcher Fork Logo" src="program_info/org.prismlauncher.PrismLauncher.logo.svg" width="28%">
 </picture>
 </p>
 
-<p align="center">
-  Prism Launcher is a custom launcher for Minecraft that allows you to easily manage multiple installations of Minecraft at once.<br />
-  <br />This is a <b>fork</b> of the MultiMC Launcher and is <b>not</b> endorsed by it.
-</p>
-
-## Installation
-
-- All downloads and instructions for Prism Launcher can be found on our [Website](https://prismlauncher.org/download).
-- Last build status can be found in the [GitHub Actions](https://github.com/PrismLauncher/PrismLauncher/actions) tab (this also includes the pull requests status).
+<h1 align="center">Prism Launcher (Community Edition & Performance Fork)</h1>
 
 <p align="center">
-<a href="https://repology.org/project/prismlauncher/versions">
-    <img src="https://repology.org/badge/vertical-allrepos/prismlauncher.svg?columns=3" alt="Packaging status">
-</a>
+  <b>A lightweight, privacy-focused, high-performance Minecraft launcher with native offline skin management, unrestricted multiplayer freedom, and hardware-tailored CPU/GPU scheduling.</b>
 </p>
 
-### Development Builds
+<p align="center">
+  <a href="https://github.com/duc-long/PrismLauncher/actions"><img src="https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncher/build.yml?branch=develop&label=Build&style=flat-square" alt="Build Status"></a>
+  <a href="https://github.com/duc-long/PrismLauncher/actions"><img src="https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncher/nix.yml?branch=develop&label=Nix%20Checks&style=flat-square" alt="Nix Status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square" alt="License: GPL-3.0"></a>
+</p>
 
-Please understand that these builds are not intended for most users. There may be bugs, and other instabilities. You have been warned.
+---
 
-There are development builds available through:
+## 🌟 Why This Fork Exists
 
-- [GitHub Actions](https://github.com/PrismLauncher/PrismLauncher/actions) (includes builds from pull requests opened by contributors)
-- [nightly.link](https://prismlauncher.org/nightly) (this will always point only to the latest version of develop)
+Standard launchers are increasingly burdened by mandatory cloud telemetry, restrictive Microsoft online account checks that impede offline play and local multiplayer, and generic JVM configurations that cause frame drops on modern hybrid processors and integrated graphics.
 
-These have debug information in the binaries, so their file sizes are relatively larger.
+This fork was created to deliver an **autonomous, privacy-respecting, and hardware-optimized** Minecraft experience. It strips away cloud telemetry and login barriers while introducing a dedicated **Hardware Performance Architecture** engineered to eliminate micro-stutters and maximize framerates on modern hardware (especially Intel Alder Lake / Raptor Lake hybrid CPUs and Intel Iris Xe / AMD Radeon integrated GPUs).
 
-Prebuilt Development builds are provided for **Linux**, **Windows** and **macOS**.
+---
 
-On Linux, we also offer our own [Flatpak nightly repository](https://github.com/PrismLauncher/flatpak). Most software centers are able to install it by opening [this link](https://flatpak.prismlauncher.org/prismlauncher-nightly.flatpakref).
+## 🚀 Key Features & Architectural Enhancements
 
-## Community & Support
+### 1. 🔓 Offline Freedom & Unrestricted Multiplayer
+- **Offline Accounts as First-Class Citizens**: Add, switch, and rename offline accounts directly without intrusive prompts or forced Microsoft cloud authentications.
+- **Multiplayer & LAN Protection**: Bypasses the Mojang privilege validation checks (`api.minecraftservices.com`) that disable the *Multiplayer* and *Minecraft Realms* buttons on offline profiles ("Multiplayer is disabled. Please check your Microsoft account settings").
+- **Zero Telemetry**: Removed Microsoft tracking, account nag screens, and external auth dependency endpoints.
 
-Feel free to create a GitHub issue if you find a bug or want to suggest a new feature. We have multiple community spaces where other community members can help you:
+### 2. 🎨 Native Offline Custom Skin Manager
+- **Built-in Skin Management Dialog**: Configure custom skins for any offline profile directly from the launcher (`Manage Skins (Offline)`).
+- **Interactive 3D Preview**: Full real-time model preview with support for both **Classic (4px arms)** and **Slim / Alex (3px arms)** models.
+- **Flexible Import Options**:
+  - Import from local `.png` skin files.
+  - Fetch skins directly via public URLs.
+  - Fetch existing skins by player username.
+- **Automated Client-Side Integration**: Automatically packages and injects skin assets into per-instance textures without needing third-party patching.
 
-- **Our Discord server:**
+### 3. ⚡ Dedicated Hardware Performance Architecture (`PerformanceManager`)
 
-[![Prism Launcher Discord server](https://discordapp.com/api/guilds/1031648380885147709/widget.png?style=banner3)](https://prismlauncher.org/discord)
+Modern PCs often feature hybrid CPU architectures (Performance P-Cores + Efficiency E-Cores) and integrated GPUs (iGPUs) that share system memory. This fork introduces three native C++ performance modules:
 
-- **Our Matrix space:**
+#### 🧠 Adaptive Memory Management (`MemoryManager`)
+- **Integrated GPU Awareness**: Detects shared UMA memory architecture (such as Intel Iris Xe and AMD Radeon Graphics).
+- **VRAM Starvation Prevention**: Allocating excessive RAM to Java on systems with shared memory starves the GPU of texture buffer memory, forcing Windows to page out to disk and causing severe framerate stuttering.
+- **Smart Heap Recommendations**: Automatically evaluates total physical RAM and active system memory pressure via `GlobalMemoryStatusEx`. For 16 GB systems with Iris Xe, it warns against excessive allocations (> 5 GB) and guides optimal settings (e.g., `-Xms1024M -Xmx4096M`).
 
-[![Prism Launcher Space](https://img.shields.io/matrix/prismlauncher:matrix.org?style=for-the-badge&label=Matrix%20Space&logo=matrix&color=purple)](https://prismlauncher.org/matrix)
+#### ☕ Balanced JVM Garbage Collection (`JvmOptimizer`)
+Fine-tuned default G1GC parameters designed to eliminate frame spikes while keeping CPU overhead minimal:
+```text
+-Xms1024M
+-Xmx4096M
+-XX:+UnlockExperimentalVMOptions
+-XX:+UseG1GC
+-XX:MaxGCPauseMillis=100
+-XX:+ParallelRefProcEnabled
+```
+- **100ms Target Pause Time**: Relaxes overly aggressive 25ms GC cycles, preventing continuous CPU thread contention and allowing GPU render threads to maintain steady frametimes.
+- **Eliminated Detrimental Flags**: Removed memory pre-touch (`AlwaysPreTouch`) to preserve dynamic shared VRAM, removed oversized region sizes (`G1HeapRegionSize=32M`), and disabled string deduplication CPU overhead.
 
-- **Our Subreddit:**
+#### 🔀 Hybrid CPU Scheduling & Power Throttling (`CpuScheduler`)
+- **Game Acceleration (P-Core Focus)**:
+  - Dynamically elevates the Minecraft process (`javaw.exe`) to **`Above Normal`** priority on Windows, preventing background applications from causing micro-stutters.
+  - **Disables Windows 11 EcoQoS (Power Throttling)** for Minecraft: Ensures the game logic and render threads remain on high-performance P-Cores at peak clock frequencies.
+  - Preserves full 16-thread affinity so background worker threads (chunk generation) can still utilize E-Cores in parallel.
+- **Launcher Deprioritization (E-Core Offloading)**:
+  - When Minecraft launches, the launcher process is automatically demoted to **`Below Normal`** priority and assigned **`EcoQoS = ON`**, allowing Windows to route the launcher to low-power E-Cores.
+  - Trims the launcher's physical working set memory down to **~15 MB** during gameplay, freeing memory for game textures and iGPU buffers.
+  - Fully restores launcher priority and QoS states when the game closes.
 
-[![r/PrismLauncher](https://img.shields.io/reddit/subreddit-subscribers/prismlauncher?style=for-the-badge&logo=reddit)](https://prismlauncher.org/reddit)
+---
 
-## Translations
+## 📦 Downloads & Installation
 
-The translation effort for Prism Launcher is hosted on [Weblate](https://hosted.weblate.org/projects/prismlauncher/launcher/) and information about translating Prism Launcher is available at <https://github.com/PrismLauncher/Translations>.
+Automated builds for all supported platforms are generated continuously via GitHub Actions:
 
-## Building
+| Platform | Build Type | Status | Download Link |
+| :--- | :--- | :--- | :--- |
+| **Windows x64** | MSVC Release | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncher/build.yml?branch=develop&label=MSVC&style=flat-square)](https://github.com/duc-long/PrismLauncher/actions) | [Latest Windows Build](https://github.com/duc-long/PrismLauncher/actions?query=branch%3Adevelop+is%3Asuccess) |
+| **Windows ARM64** | MSVC ARM64 Release | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncher/build.yml?branch=develop&label=ARM64&style=flat-square)](https://github.com/duc-long/PrismLauncher/actions) | [Latest ARM64 Build](https://github.com/duc-long/PrismLauncher/actions?query=branch%3Adevelop+is%3Asuccess) |
+| **Linux x86_64** | Portable Tarball | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncher/build.yml?branch=develop&label=Linux&style=flat-square)](https://github.com/duc-long/PrismLauncher/actions) | [Latest Linux Build](https://github.com/duc-long/PrismLauncher/actions?query=branch%3Adevelop+is%3Asuccess) |
+| **macOS** | Universal Bundle | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncher/build.yml?branch=develop&label=macOS&style=flat-square)](https://github.com/duc-long/PrismLauncher/actions) | [Latest macOS Build](https://github.com/duc-long/PrismLauncher/actions?query=branch%3Adevelop+is%3Asuccess) |
 
-If you want to build Prism Launcher yourself, check the [build instructions](https://prismlauncher.org/wiki/development/build-instructions).
+1. Go to the [GitHub Actions tab](https://github.com/duc-long/PrismLauncher/actions).
+2. Select the latest successful workflow run on the `develop` branch.
+3. Scroll down to the **Artifacts** section and download the package for your operating system.
 
-## Sponsors & Partners
+---
 
-We thank all the wonderful backers over at Open Collective! Support Prism Launcher by [becoming a backer](https://opencollective.com/prismlauncher).
+## 🛠️ Building from Source
 
-[![OpenCollective Backers](https://opencollective.com/prismlauncher/backers.svg?width=890&limit=1000)](https://opencollective.com/prismlauncher#backers)
+### Prerequisites
+- **CMake** 3.16 or newer
+- **Qt 6** (recommended) or **Qt 5** (5.12+)
+- Modern C++ compiler supporting C++17:
+  - Windows: Visual Studio 2022 (MSVC) or MinGW-w64
+  - Linux: GCC 9+ or Clang 10+
+  - macOS: Xcode 12+
+- **JDK 8+** (for building entrypoint wrapper components)
+- **zlib**
 
-Thanks to JetBrains for providing us a few licenses for all their products, as part of their [Open Source program](https://www.jetbrains.com/opensource/).
+### Build Commands (Windows / Linux / macOS)
 
-<a href="https://jb.gg/OpenSource">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://www.jetbrains.com/company/brand/img/logo_jb_dos_4.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg">
-  <img alt="JetBrains logo" src="https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg" width="40%">
-</picture>
-</a>
+```bash
+# Clone the repository
+git clone https://github.com/duc-long/PrismLauncher.git
+cd PrismLauncher
 
-Thanks to Weblate for hosting our translation efforts.
+# Configure CMake build directory
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 
-<a href="https://hosted.weblate.org/engage/prismlauncher/">
-<img src="https://hosted.weblate.org/widgets/prismlauncher/-/open-graph.png" alt="Translation status" width="300" />
-</a>
+# Build the binary
+cmake --build build --config Release -j
+```
 
-Thanks to Netlify for providing us their excellent web services, as part of their [Open Source program](https://www.netlify.com/open-source/).
+---
 
-<a href="https://www.netlify.com"> <img src="https://www.netlify.com/v3/img/components/netlify-color-accent.svg" alt="Deploys by Netlify" /> </a>
+## 📄 License & Attribution
 
-Thanks to the awesome people over at [MacStadium](https://www.macstadium.com/), for providing M1-Macs for development purposes!
-
-<a href="https://www.macstadium.com"><img src="https://uploads-ssl.webflow.com/5ac3c046c82724970fc60918/5c019d917bba312af7553b49_MacStadium-developerlogo.png" alt="Powered by MacStadium" width="300"></a>
-
-## Forking/Redistributing/Custom builds policy
-
-You are free to fork, redistribute and provide custom builds as long as you follow the terms of the [license](LICENSE) (this is a legal responsibility), and if you made code changes rather than just packaging a custom build, please do the following as a basic courtesy:
-
-- Make it clear that your fork is not Prism Launcher and is not endorsed by or affiliated with the Prism Launcher project (<https://prismlauncher.org>).
-- Go through [CMakeLists.txt](CMakeLists.txt) and change Prism Launcher's API keys to your own or set them to empty strings (`""`) to disable them (this way the program will still compile but the functionality requiring those keys will be disabled).
-
-If you have any questions or want any clarification on the above conditions please make an issue and ask us.
-
-If you are just building Prism Launcher for your distribution, please make sure to set the `Launcher_BUILD_PLATFORM` to a slug representing your distribution. Examples are `archlinux`, `fedora` and `nixpkgs`.
-
-Note that if you build this software without removing the provided API keys in [CMakeLists.txt](CMakeLists.txt) you are accepting the following terms and conditions:
-
-- [Microsoft Identity Platform Terms of Use](https://docs.microsoft.com/en-us/legal/microsoft-identity-platform/terms-of-use)
-- [CurseForge 3rd Party API Terms and Conditions](https://support.curseforge.com/en/support/solutions/articles/9000207405-curse-forge-3rd-party-api-terms-and-conditions)
-
-If you do not agree with these terms and conditions, then remove the associated API keys from the [CMakeLists.txt](CMakeLists.txt) file by setting them to an empty string (`""`).
-
-## License [![https://github.com/PrismLauncher/PrismLauncher/blob/develop/LICENSE](https://img.shields.io/github/license/PrismLauncher/PrismLauncher?label=License&logo=gnu&color=C4282D)](LICENSE)
-
-All launcher code is available under the GPL-3.0-only license.
-
-The logo and related assets are under the CC BY-SA 4.0 license.
+- This software is distributed under the terms of the **GNU General Public License v3 (GPL-3.0)**. See the [LICENSE](LICENSE) file for details.
+- Inherits core architectural components from MultiMC and Prism Launcher upstream projects.
+- This repository is an independent, community-driven fork and is not affiliated with or endorsed by Mojang Studios, Microsoft, or upstream organizations.
