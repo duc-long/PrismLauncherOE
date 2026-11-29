@@ -70,6 +70,24 @@
            <widget class="QComboBox" name="capeCombo"/>
           </item>
           <item>
+           <layout class="QHBoxLayout" name="capeBtnLayout">
+            <item>
+             <widget class="QPushButton" name="importCapeBtn">
+              <property name="text">
+               <string>Import Cape...</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="deleteCapeBtn">
+              <property name="text">
+               <string>Delete Cape</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </item>
+          <item>
            <widget class="QLabel" name="capeImage">
             <property name="text">
              <string/>

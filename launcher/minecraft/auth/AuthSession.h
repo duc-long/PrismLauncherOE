@@ -29,6 +29,8 @@ struct AuthSession {
     // custom skin data and variant
     QByteArray skin_data;
     QString skin_variant;
+    // custom cape data
+    QByteArray cape_data;
 };
 
 using AuthSessionPtr = std::shared_ptr<AuthSession>;

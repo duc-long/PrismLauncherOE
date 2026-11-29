@@ -51,6 +51,8 @@ class SkinManageDialog : public QDialog, public SkinProvider {
     void on_userBtn_clicked();
     void accept() override;
     void on_capeCombo_currentIndexChanged(int index);
+    void on_importCapeBtn_clicked();
+    void on_deleteCapeBtn_clicked();
     void on_steveBtn_toggled(bool checked);
     void on_resetBtn_clicked();
     void show_context_menu(const QPoint& pos);

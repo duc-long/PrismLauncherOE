@@ -659,7 +659,7 @@ void MainWindow::repopulateAccountsMenu()
     auto* accounts = APPLICATION->accounts();
     auto defaultAccount = accounts->defaultAccount();
 
-    bool canChangeSkin = defaultAccount && (defaultAccount->accountType() == AccountType::MSA) && !defaultAccount->isActive();
+    bool canChangeSkin = defaultAccount && !defaultAccount->isActive();
     ui->actionManageSkins->setEnabled(canChangeSkin);
 
     QString activeProfileId = "";

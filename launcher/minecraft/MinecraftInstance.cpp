@@ -1378,7 +1378,7 @@ QList<Mod*> MinecraftInstance::getJarMods() const
 
 void MinecraftInstance::exportOfflineSkin(AuthSessionPtr session)
 {
-    if (!session || session->skin_data.isEmpty()) {
+    if (!session || (session->skin_data.isEmpty() && session->cape_data.isEmpty())) {
         return;
     }
 
@@ -1386,10 +1386,10 @@ void MinecraftInstance::exportOfflineSkin(AuthSessionPtr session)
     const QString playerUuid = session->uuid;
     const bool isSlim = (session->skin_variant.toLower() == "slim");
 
-    // 1. Export for CustomSkinLoader mod (Forge / Fabric / NeoForge / Quilt)
+    // 1. Export skins & capes for CustomSkinLoader mod (Forge / Fabric / NeoForge / Quilt)
     // CustomSkinLoader targets specifically by player name and UUID, never affecting other players.
     QString cslDir = FS::PathCombine(gameRoot(), "CustomSkinLoader/LocalSkin/skins");
-    if (FS::ensureFolderPathExists(cslDir)) {
+    if (!session->skin_data.isEmpty() && FS::ensureFolderPathExists(cslDir)) {
         if (!playerName.isEmpty()) {
             QFile file1(FS::PathCombine(cslDir, playerName + ".png"));
             if (file1.open(QIODevice::WriteOnly)) {
@@ -1416,10 +1416,37 @@ void MinecraftInstance::exportOfflineSkin(AuthSessionPtr session)
         }
     }
 
-    // 2. Export for OfflineSkins / SkinRestorer mod
+    QString cslCapesDir = FS::PathCombine(gameRoot(), "CustomSkinLoader/LocalSkin/capes");
+    if (!session->cape_data.isEmpty()) {
+        if (FS::ensureFolderPathExists(cslCapesDir)) {
+            if (!playerName.isEmpty()) {
+                QFile cfile1(FS::PathCombine(cslCapesDir, playerName + ".png"));
+                if (cfile1.open(QIODevice::WriteOnly)) {
+                    cfile1.write(session->cape_data);
+                    cfile1.close();
+                }
+            }
+            if (!playerUuid.isEmpty()) {
+                QFile cfile2(FS::PathCombine(cslCapesDir, playerUuid + ".png"));
+                if (cfile2.open(QIODevice::WriteOnly)) {
+                    cfile2.write(session->cape_data);
+                    cfile2.close();
+                }
+            }
+        }
+    } else if (QDir(cslCapesDir).exists()) {
+        if (!playerName.isEmpty()) {
+            QFile::remove(FS::PathCombine(cslCapesDir, playerName + ".png"));
+        }
+        if (!playerUuid.isEmpty()) {
+            QFile::remove(FS::PathCombine(cslCapesDir, playerUuid + ".png"));
+        }
+    }
+
+    // 2. Export skins & capes for OfflineSkins / SkinRestorer mod
     // Targets specifically by player UUID / name, never affecting other players.
     QString osDir = FS::PathCombine(gameRoot(), "cachedImages/skins");
-    if (FS::ensureFolderPathExists(osDir)) {
+    if (!session->skin_data.isEmpty() && FS::ensureFolderPathExists(osDir)) {
         if (!playerUuid.isEmpty()) {
             QFile file(FS::PathCombine(osDir, playerUuid + ".png"));
             if (file.open(QIODevice::WriteOnly)) {
@@ -1439,6 +1466,41 @@ void MinecraftInstance::exportOfflineSkin(AuthSessionPtr session)
                 file.write(session->skin_data);
                 file.close();
             }
+        }
+    }
+
+    QString osCapesDir = FS::PathCombine(gameRoot(), "cachedImages/capes");
+    if (!session->cape_data.isEmpty()) {
+        if (FS::ensureFolderPathExists(osCapesDir)) {
+            if (!playerUuid.isEmpty()) {
+                QFile cfile(FS::PathCombine(osCapesDir, playerUuid + ".png"));
+                if (cfile.open(QIODevice::WriteOnly)) {
+                    cfile.write(session->cape_data);
+                    cfile.close();
+                }
+                QString md5Uuid = QString(QCryptographicHash::hash(playerUuid.toUtf8(), QCryptographicHash::Md5).toHex());
+                QFile cfileMd5(FS::PathCombine(osCapesDir, md5Uuid + ".png"));
+                if (cfileMd5.open(QIODevice::WriteOnly)) {
+                    cfileMd5.write(session->cape_data);
+                    cfileMd5.close();
+                }
+            }
+            if (!playerName.isEmpty()) {
+                QFile cfile(FS::PathCombine(osCapesDir, playerName + ".png"));
+                if (cfile.open(QIODevice::WriteOnly)) {
+                    cfile.write(session->cape_data);
+                    cfile.close();
+                }
+            }
+        }
+    } else if (QDir(osCapesDir).exists()) {
+        if (!playerUuid.isEmpty()) {
+            QFile::remove(FS::PathCombine(osCapesDir, playerUuid + ".png"));
+            QString md5Uuid = QString(QCryptographicHash::hash(playerUuid.toUtf8(), QCryptographicHash::Md5).toHex());
+            QFile::remove(FS::PathCombine(osCapesDir, md5Uuid + ".png"));
+        }
+        if (!playerName.isEmpty()) {
+            QFile::remove(FS::PathCombine(osCapesDir, playerName + ".png"));
         }
     }
 
@@ -1462,16 +1524,17 @@ void MinecraftInstance::exportOfflineSkin(AuthSessionPtr session)
     // Setup OptiFine / ETF directories
     QString optifineMobDir = FS::PathCombine(rpDir, "assets/minecraft/optifine/mob");
     QString optifineRandomDir = FS::PathCombine(rpDir, "assets/minecraft/optifine/random/entity");
+    QString optifineCapesDir = FS::PathCombine(rpDir, "assets/minecraft/optifine/capes");
 
     if (FS::ensureFolderPathExists(optifineMobDir) && FS::ensureFolderPathExists(optifineRandomDir)) {
         // pack.mcmeta with multi-version format support
         QFile mcmeta(FS::PathCombine(rpDir, "pack.mcmeta"));
         if (mcmeta.open(QIODevice::WriteOnly)) {
-            mcmeta.write("{\"pack\":{\"pack_format\":15,\"supported_formats\":{\"min_inclusive\":1,\"max_inclusive\":99},\"description\":\"Offline Player Skin (Targeted)\"}}");
+            mcmeta.write("{\"pack\":{\"pack_format\":15,\"supported_formats\":{\"min_inclusive\":1,\"max_inclusive\":99},\"description\":\"Offline Player Skin & Cape (Targeted)\"}}");
             mcmeta.close();
         }
 
-        if (!playerName.isEmpty()) {
+        if (!playerName.isEmpty() && !session->skin_data.isEmpty()) {
             QString propContent = QString("skins.1=2\nname.1=%1\n").arg(playerName);
             QByteArray propBytes = propContent.toUtf8();
 
@@ -1519,6 +1582,33 @@ void MinecraftInstance::exportOfflineSkin(AuthSessionPtr session)
             if (alexRandomSkin.open(QIODevice::WriteOnly)) {
                 alexRandomSkin.write(session->skin_data);
                 alexRandomSkin.close();
+            }
+        }
+
+        // 3.3. OptiFine & ETF Capes / Wings
+        if (!session->cape_data.isEmpty()) {
+            if (FS::ensureFolderPathExists(optifineCapesDir)) {
+                if (!playerName.isEmpty()) {
+                    QFile optCape(FS::PathCombine(optifineCapesDir, playerName + ".png"));
+                    if (optCape.open(QIODevice::WriteOnly)) {
+                        optCape.write(session->cape_data);
+                        optCape.close();
+                    }
+                }
+                if (!playerUuid.isEmpty()) {
+                    QFile optCapeUuid(FS::PathCombine(optifineCapesDir, playerUuid + ".png"));
+                    if (optCapeUuid.open(QIODevice::WriteOnly)) {
+                        optCapeUuid.write(session->cape_data);
+                        optCapeUuid.close();
+                    }
+                }
+            }
+        } else if (QDir(optifineCapesDir).exists()) {
+            if (!playerName.isEmpty()) {
+                QFile::remove(FS::PathCombine(optifineCapesDir, playerName + ".png"));
+            }
+            if (!playerUuid.isEmpty()) {
+                QFile::remove(FS::PathCombine(optifineCapesDir, playerUuid + ".png"));
             }
         }
     }

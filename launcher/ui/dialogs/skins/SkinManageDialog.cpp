@@ -91,8 +91,7 @@ SkinManageDialog::SkinManageDialog(QWidget* parent, MinecraftAccountPtr acct)
     setupCapes();
 
     if (m_acct->accountType() == AccountType::Offline) {
-        m_ui->capeBox->setVisible(false);
-        setWindowTitle(tr("Manage Skins (Offline)"));
+        setWindowTitle(tr("Manage Skins & Capes (Offline)"));
     }
 
     m_ui->listView->setCurrentIndex(m_list.index(m_list.getSelectedAccountSkin()));
@@ -230,10 +229,19 @@ void SkinManageDialog::setupCapes()
         index++;
         QImage capeImage;
         if (!m_capes.contains(cape.id)) {
-            auto path = FS::PathCombine(capesDir, cape.id + ".png");
-            if (QFileInfo(path).exists() && capeImage.load(path)) {
+            if (!cape.data.isEmpty()) {
+                capeImage.loadFromData(cape.data, "PNG");
+            }
+            if (capeImage.isNull()) {
+                auto path = FS::PathCombine(capesDir, cape.id + ".png");
+                if (QFileInfo(path).exists() && capeImage.load(path)) {
+                    m_capes[cape.id] = capeImage;
+                }
+            } else {
                 m_capes[cape.id] = capeImage;
             }
+        } else {
+            capeImage = m_capes[cape.id];
         }
         if (!capeImage.isNull()) {
             m_ui->capeCombo->addItem(previewCape(capeImage, m_ui->elytraCB->isChecked()), cape.alias, cape.id);
@@ -243,6 +251,110 @@ void SkinManageDialog::setupCapes()
 
         m_capesIdx[cape.id] = index;
     }
+
+    // Also scan capesDir for any existing cape png files
+    QDir dir(capesDir);
+    auto capeFiles = dir.entryInfoList({ "*.png" }, QDir::Files);
+    for (const auto& fi : capeFiles) {
+        QString capeId = fi.completeBaseName();
+        if (!m_capesIdx.contains(capeId)) {
+            QImage img;
+            if (img.load(fi.absoluteFilePath())) {
+                index++;
+                m_capes[capeId] = img;
+                m_ui->capeCombo->addItem(previewCape(img, m_ui->elytraCB->isChecked()), fi.baseName(), capeId);
+                m_capesIdx[capeId] = index;
+
+                if (!accountData.minecraftProfile.capes.contains(capeId)) {
+                    QFile f(fi.absoluteFilePath());
+                    if (f.open(QIODevice::ReadOnly)) {
+                        Cape c;
+                        c.id = capeId;
+                        c.alias = fi.baseName();
+                        c.data = f.readAll();
+                        accountData.minecraftProfile.capes[capeId] = c;
+                    }
+                }
+            }
+        }
+    }
+
+    if (!currentCape.isEmpty() && m_capesIdx.contains(currentCape)) {
+        m_ui->capeCombo->setCurrentIndex(m_capesIdx[currentCape]);
+    }
+}
+
+void SkinManageDialog::on_importCapeBtn_clicked()
+{
+    auto filter = QMimeDatabase().mimeTypeForName("image/png").filterString();
+    QString rawPath = QFileDialog::getOpenFileName(this, tr("Select Cape Texture"), QString(), filter);
+    if (rawPath.isNull()) {
+        return;
+    }
+
+    QImage capeImage;
+    if (!capeImage.load(rawPath)) {
+        CustomMessageBox::selectable(this, tr("Cape Error"), tr("Selected file is not a valid image!"), QMessageBox::Critical)->show();
+        return;
+    }
+
+    QFileInfo fileInfo(rawPath);
+    QString baseName = fileInfo.completeBaseName();
+    QString capeId = baseName;
+
+    auto capesDir = FS::PathCombine(m_list.getDir(), "capes");
+    FS::ensureFolderPathExists(capesDir);
+    QString targetPath = FS::PathCombine(capesDir, capeId + ".png");
+
+    QFile file(rawPath);
+    if (!file.open(QIODevice::ReadOnly)) {
+        CustomMessageBox::selectable(this, tr("Cape Error"), tr("Failed to read cape file!"), QMessageBox::Critical)->show();
+        return;
+    }
+    QByteArray capeData = file.readAll();
+    file.close();
+
+    QFile outFile(targetPath);
+    if (outFile.open(QIODevice::WriteOnly)) {
+        outFile.write(capeData);
+        outFile.close();
+    }
+
+    auto* accountData = m_acct->accountData();
+    Cape newCape;
+    newCape.id = capeId;
+    newCape.alias = baseName;
+    newCape.data = capeData;
+    accountData->minecraftProfile.capes[capeId] = newCape;
+
+    m_capes[capeId] = capeImage;
+    if (m_capesIdx.contains(capeId)) {
+        m_ui->capeCombo->setCurrentIndex(m_capesIdx[capeId]);
+    } else {
+        m_ui->capeCombo->addItem(previewCape(capeImage, m_ui->elytraCB->isChecked()), baseName, capeId);
+        int newIdx = m_ui->capeCombo->count() - 1;
+        m_capesIdx[capeId] = newIdx;
+        m_ui->capeCombo->setCurrentIndex(newIdx);
+    }
+}
+
+void SkinManageDialog::on_deleteCapeBtn_clicked()
+{
+    int idx = m_ui->capeCombo->currentIndex();
+    if (idx <= 0) {
+        return;
+    }
+    auto id = m_ui->capeCombo->currentData().toString();
+    auto* accountData = m_acct->accountData();
+    accountData->minecraftProfile.capes.remove(id);
+    m_capes.remove(id);
+    m_capesIdx.remove(id);
+
+    auto capesDir = FS::PathCombine(m_list.getDir(), "capes");
+    QFile::remove(FS::PathCombine(capesDir, id + ".png"));
+
+    m_ui->capeCombo->removeItem(idx);
+    m_ui->capeCombo->setCurrentIndex(0);
 }
 
 void SkinManageDialog::on_capeCombo_currentIndexChanged(int /*index*/)
@@ -312,6 +424,7 @@ void SkinManageDialog::accept()
         accountData->minecraftProfile.skin.id = skin->name();
         accountData->minecraftProfile.skin.variant = skin->getModelString();
         accountData->minecraftProfile.skin.url = skin->getURL();
+        accountData->minecraftProfile.currentCape = m_ui->capeCombo->currentData().toString();
         emit m_acct->changed();
 
         QDialog::accept();
@@ -346,6 +459,7 @@ void SkinManageDialog::on_resetBtn_clicked()
         accountData->minecraftProfile.skin.id.clear();
         accountData->minecraftProfile.skin.variant.clear();
         accountData->minecraftProfile.skin.url.clear();
+        accountData->minecraftProfile.currentCape.clear();
         emit m_acct->changed();
         QDialog::accept();
         return;

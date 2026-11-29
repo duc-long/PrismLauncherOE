@@ -270,6 +270,9 @@ void MinecraftAccount::fillSession(AuthSessionPtr session)
     }
     session->skin_data = data.minecraftProfile.skin.data;
     session->skin_variant = data.minecraftProfile.skin.variant;
+    if (!data.minecraftProfile.currentCape.isEmpty() && data.minecraftProfile.capes.contains(data.minecraftProfile.currentCape)) {
+        session->cape_data = data.minecraftProfile.capes[data.minecraftProfile.currentCape].data;
+    }
 }
 
 void MinecraftAccount::decrementUses()
