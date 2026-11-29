@@ -312,7 +312,7 @@ void SkinManageDialog::accept()
         accountData->minecraftProfile.skin.id = skin->name();
         accountData->minecraftProfile.skin.variant = skin->getModelString();
         accountData->minecraftProfile.skin.url = skin->getURL();
-        m_acct->emit changed();
+        emit m_acct->changed();
 
         QDialog::accept();
         return;
@@ -346,7 +346,7 @@ void SkinManageDialog::on_resetBtn_clicked()
         accountData->minecraftProfile.skin.id.clear();
         accountData->minecraftProfile.skin.variant.clear();
         accountData->minecraftProfile.skin.url.clear();
-        m_acct->emit changed();
+        emit m_acct->changed();
         QDialog::accept();
         return;
     }

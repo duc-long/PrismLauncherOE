@@ -36,6 +36,7 @@
  */
 
 #include "MinecraftInstance.h"
+#include <QFile>
 #include "Application.h"
 #include "BuildConfig.h"
 #include "Json.h"
@@ -1376,7 +1377,7 @@ void MinecraftInstance::exportOfflineSkin(AuthSessionPtr session)
     }
 
     // 1. Export for CustomSkinLoader mod
-    QString cslDir = FS::PathCombine(gameRoot(), "CustomSkinLoader", "LocalSkin", "skins");
+    QString cslDir = FS::PathCombine(gameRoot(), "CustomSkinLoader/LocalSkin/skins");
     if (FS::ensureFolderPathExists(cslDir)) {
         if (!session->player_name.isEmpty()) {
             QFile file1(FS::PathCombine(cslDir, session->player_name + ".png"));
@@ -1395,7 +1396,7 @@ void MinecraftInstance::exportOfflineSkin(AuthSessionPtr session)
     }
 
     // 2. Export for OfflineSkins / SkinRestorer mod
-    QString osDir = FS::PathCombine(gameRoot(), "cachedImages", "skins");
+    QString osDir = FS::PathCombine(gameRoot(), "cachedImages/skins");
     if (FS::ensureFolderPathExists(osDir)) {
         if (!session->uuid.isEmpty()) {
             QFile file(FS::PathCombine(osDir, session->uuid + ".png"));
@@ -1414,10 +1415,10 @@ void MinecraftInstance::exportOfflineSkin(AuthSessionPtr session)
     }
 
     // 3. Export as a vanilla Resource Pack so players without mods can also use it
-    QString rpDir = FS::PathCombine(gameRoot(), "resourcepacks", "OfflineSkin");
-    QString assetsDir = FS::PathCombine(rpDir, "assets", "minecraft", "textures", "entity");
-    QString wideDir = FS::PathCombine(assetsDir, "player", "wide");
-    QString slimDir = FS::PathCombine(assetsDir, "player", "slim");
+    QString rpDir = FS::PathCombine(gameRoot(), "resourcepacks/OfflineSkin");
+    QString assetsDir = FS::PathCombine(rpDir, "assets/minecraft/textures/entity");
+    QString wideDir = FS::PathCombine(assetsDir, "player/wide");
+    QString slimDir = FS::PathCombine(assetsDir, "player/slim");
 
     if (FS::ensureFolderPathExists(assetsDir) && FS::ensureFolderPathExists(wideDir) && FS::ensureFolderPathExists(slimDir)) {
         // pack.mcmeta
