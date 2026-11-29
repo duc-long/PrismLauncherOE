@@ -73,6 +73,7 @@ class MainWindow : public QMainWindow {
     bool eventFilter(QObject* obj, QEvent* ev) override;
     void closeEvent(QCloseEvent* event) override;
     void changeEvent(QEvent* event) override;
+    bool restoreState(const QByteArray& state, int version = 0);
 
     void checkInstancePathForProblems();
 

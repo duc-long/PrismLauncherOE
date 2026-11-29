@@ -815,6 +815,16 @@ bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
     return QMainWindow::eventFilter(obj, ev);
 }
 
+bool MainWindow::restoreState(const QByteArray& state, int version)
+{
+    bool res = QMainWindow::restoreState(state, version);
+    if (BuildConfig.NEWS_RSS_URL.isEmpty()) {
+        removeToolBar(ui->newsToolBar);
+        ui->newsToolBar->setVisible(false);
+    }
+    return res;
+}
+
 void MainWindow::updateNewsLabel()
 {
     if (BuildConfig.NEWS_RSS_URL.isEmpty()) {

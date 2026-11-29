@@ -1693,13 +1693,6 @@ MainWindow* Application::showMainWindow(bool minimized)
         m_mainWindow->restoreState(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowState").toString().toUtf8()));
         m_mainWindow->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowGeometry").toString().toUtf8()));
 
-        if (BuildConfig.NEWS_RSS_URL.isEmpty()) {
-            if (auto* tb = m_mainWindow->findChild<QToolBar*>("newsToolBar")) {
-                m_mainWindow->removeToolBar(tb);
-                tb->setVisible(false);
-            }
-        }
-
         if (minimized) {
             m_mainWindow->showMinimized();
         } else {
