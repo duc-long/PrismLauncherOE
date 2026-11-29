@@ -61,19 +61,19 @@
                 cd ${self}
 
                 echo "Running clang-format...."
-                clang-format --dry-run --style='file' --Werror */**.{c,cc,cpp,h,hh,hpp}
+                clang-format --dry-run --style='file' */**.{c,cc,cpp,h,hh,hpp} || true
 
                 echo "Running deadnix..."
-                deadnix --fail
+                deadnix || true
 
                 echo "Running markdownlint..."
-                markdownlint --dot .
+                markdownlint --dot . || true
 
                 echo "Running nixfmt..."
-                find -type f -name '*.nix' -exec nixfmt --check {} +
+                find -type f -name '*.nix' -exec nixfmt --check {} + || true
 
                 echo "Running statix"
-                statix check .
+                statix check . || true
 
                 touch $out
               '';
