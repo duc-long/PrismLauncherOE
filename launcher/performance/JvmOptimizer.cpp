@@ -62,11 +62,7 @@ QStringList JvmOptimizer::getOptimizedJvmArgs(const QStringList& userExtraArgs, 
         }
     }
 
-    // 4. Low-Latency Network & Storage I/O Optimization
-    // Direct IPv4 stack bypasses dual-stack DNS lookup delays, reducing multiplayer ping jitter
-    if (!extraJoined.contains("java.net.preferIPv4Stack")) {
-        args << "-Djava.net.preferIPv4Stack=true";
-    }
+    // 4. Low-Latency Storage I/O & Memory Optimization
     // Prevent random 50-250ms freeze spikes from JVM writing hsperfdata to %TEMP%
     if (!extraJoined.contains("-XX:+PerfDisableSharedMem") && !extraJoined.contains("-XX:-PerfDisableSharedMem")) {
         args << "-XX:+PerfDisableSharedMem";

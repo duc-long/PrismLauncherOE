@@ -79,36 +79,6 @@ void setEcoQoS(HANDLE hProcess, bool enable)
     pfnSetProcInfo(hProcess, 4 /* ProcessPowerThrottling */, &powerThrottling, sizeof(powerThrottling));
 }
 
-typedef UINT (WINAPI *pfnTimeBeginPeriod)(UINT uPeriod);
-typedef UINT (WINAPI *pfnTimeEndPeriod)(UINT uPeriod);
-
-void setHighResolutionTimer(bool enable)
-{
-    static HMODULE s_hWinmm = nullptr;
-    static pfnTimeBeginPeriod s_pfnTimeBeginPeriod = nullptr;
-    static pfnTimeEndPeriod s_pfnTimeEndPeriod = nullptr;
-    static bool s_initialized = false;
-
-    if (!s_initialized) {
-        s_hWinmm = LoadLibraryW(L"winmm.dll");
-        if (s_hWinmm) {
-            s_pfnTimeBeginPeriod = reinterpret_cast<pfnTimeBeginPeriod>(GetProcAddress(s_hWinmm, "timeBeginPeriod"));
-            s_pfnTimeEndPeriod = reinterpret_cast<pfnTimeEndPeriod>(GetProcAddress(s_hWinmm, "timeEndPeriod"));
-        }
-        s_initialized = true;
-    }
-
-    if (enable) {
-        if (s_pfnTimeBeginPeriod) {
-            s_pfnTimeBeginPeriod(1);
-        }
-    } else {
-        if (s_pfnTimeEndPeriod) {
-            s_pfnTimeEndPeriod(1);
-        }
-    }
-}
-
 } // namespace
 #endif
 
@@ -215,9 +185,6 @@ QString CpuScheduler::onGameStarting(qint64 gamePid)
 
     // Trim working set once to free RAM for shared VRAM
     SetProcessWorkingSetSize(hLauncher, static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1));
-
-    // Force Windows 1ms multimedia timer resolution to eliminate game-loop frame pacing jitter
-    setHighResolutionTimer(true);
 #else
     Q_UNUSED(gamePid);
 #endif
@@ -236,9 +203,6 @@ void CpuScheduler::onGameExited()
     if (pfnSetDefaultCpuSets) {
         pfnSetDefaultCpuSets(hLauncher, nullptr, 0);
     }
-
-    // Restore standard timer resolution
-    setHighResolutionTimer(false);
 #endif
 }
 
