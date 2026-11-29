@@ -116,7 +116,7 @@ void PrismExternalUpdater::checkForUpdates(bool triggeredByUser) const
     exeName = QString("bin/%1").arg(exeName);
 #endif
 
-    QStringList args = { "--check-only", "--dir", priv->dataDir.absolutePath(), "--debug" };
+    QStringList args = { "--check-only", "--dir", priv->dataDir.absolutePath(), "--debug", "--update-url", BuildConfig.UPDATER_GITHUB_REPO };
     if (priv->allowBeta) {
         args.append("--pre-release");
     }
@@ -357,7 +357,7 @@ void PrismExternalUpdater::performUpdate(const QString& versionTag) const
     exeName = QString("bin/%1").arg(exeName);
 #endif
 
-    QStringList args = { "--dir", priv->dataDir.absolutePath(), "--install-version", versionTag };
+    QStringList args = { "--dir", priv->dataDir.absolutePath(), "--install-version", versionTag, "--update-url", BuildConfig.UPDATER_GITHUB_REPO };
     if (priv->allowBeta) {
         args.append("--pre-release");
     }
