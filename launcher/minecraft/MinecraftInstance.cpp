@@ -36,6 +36,8 @@
  */
 
 #include "MinecraftInstance.h"
+#include <QCryptographicHash>
+#include <QDir>
 #include <QFile>
 #include "Application.h"
 #include "BuildConfig.h"
@@ -1380,37 +1382,59 @@ void MinecraftInstance::exportOfflineSkin(AuthSessionPtr session)
         return;
     }
 
-    // 1. Export for CustomSkinLoader mod
+    const QString playerName = session->player_name;
+    const QString playerUuid = session->uuid;
+    const bool isSlim = (session->skin_variant.toLower() == "slim");
+
+    // 1. Export for CustomSkinLoader mod (Forge / Fabric / NeoForge / Quilt)
+    // CustomSkinLoader targets specifically by player name and UUID, never affecting other players.
     QString cslDir = FS::PathCombine(gameRoot(), "CustomSkinLoader/LocalSkin/skins");
     if (FS::ensureFolderPathExists(cslDir)) {
-        if (!session->player_name.isEmpty()) {
-            QFile file1(FS::PathCombine(cslDir, session->player_name + ".png"));
+        if (!playerName.isEmpty()) {
+            QFile file1(FS::PathCombine(cslDir, playerName + ".png"));
             if (file1.open(QIODevice::WriteOnly)) {
                 file1.write(session->skin_data);
                 file1.close();
             }
+            QFile json1(FS::PathCombine(cslDir, playerName + ".json"));
+            if (json1.open(QIODevice::WriteOnly)) {
+                json1.write(isSlim ? "{\"model\":\"slim\"}" : "{\"model\":\"default\"}");
+                json1.close();
+            }
         }
-        if (!session->uuid.isEmpty()) {
-            QFile file2(FS::PathCombine(cslDir, session->uuid + ".png"));
+        if (!playerUuid.isEmpty()) {
+            QFile file2(FS::PathCombine(cslDir, playerUuid + ".png"));
             if (file2.open(QIODevice::WriteOnly)) {
                 file2.write(session->skin_data);
                 file2.close();
+            }
+            QFile json2(FS::PathCombine(cslDir, playerUuid + ".json"));
+            if (json2.open(QIODevice::WriteOnly)) {
+                json2.write(isSlim ? "{\"model\":\"slim\"}" : "{\"model\":\"default\"}");
+                json2.close();
             }
         }
     }
 
     // 2. Export for OfflineSkins / SkinRestorer mod
+    // Targets specifically by player UUID / name, never affecting other players.
     QString osDir = FS::PathCombine(gameRoot(), "cachedImages/skins");
     if (FS::ensureFolderPathExists(osDir)) {
-        if (!session->uuid.isEmpty()) {
-            QFile file(FS::PathCombine(osDir, session->uuid + ".png"));
+        if (!playerUuid.isEmpty()) {
+            QFile file(FS::PathCombine(osDir, playerUuid + ".png"));
             if (file.open(QIODevice::WriteOnly)) {
                 file.write(session->skin_data);
                 file.close();
             }
+            QString md5Uuid = QString(QCryptographicHash::hash(playerUuid.toUtf8(), QCryptographicHash::Md5).toHex());
+            QFile fileMd5(FS::PathCombine(osDir, md5Uuid + ".png"));
+            if (fileMd5.open(QIODevice::WriteOnly)) {
+                fileMd5.write(session->skin_data);
+                fileMd5.close();
+            }
         }
-        if (!session->player_name.isEmpty()) {
-            QFile file(FS::PathCombine(osDir, session->player_name + ".png"));
+        if (!playerName.isEmpty()) {
+            QFile file(FS::PathCombine(osDir, playerName + ".png"));
             if (file.open(QIODevice::WriteOnly)) {
                 file.write(session->skin_data);
                 file.close();
@@ -1418,47 +1442,83 @@ void MinecraftInstance::exportOfflineSkin(AuthSessionPtr session)
         }
     }
 
-    // 3. Export as a vanilla Resource Pack so players without mods can also use it
+    // 3. Export for OptiFine & Entity Texture Features (ETF) in resourcepacks/OfflineSkin
+    // CRITICAL: We DO NOT overwrite global steve.png or alex.png in textures/entity!
+    // Overwriting global steve.png causes ALL other offline players to turn into clones.
+    // Instead, we use OptiFine / ETF targeted property rules:
+    //   skins.1=2
+    //   name.1=<player_name>
+    // This strictly isolates the skin to this player only. Other players render as standard Steve/Alex.
     QString rpDir = FS::PathCombine(gameRoot(), "resourcepacks/OfflineSkin");
-    QString assetsDir = FS::PathCombine(rpDir, "assets/minecraft/textures/entity");
-    QString wideDir = FS::PathCombine(assetsDir, "player/wide");
-    QString slimDir = FS::PathCombine(assetsDir, "player/slim");
 
-    if (FS::ensureFolderPathExists(assetsDir) && FS::ensureFolderPathExists(wideDir) && FS::ensureFolderPathExists(slimDir)) {
-        // pack.mcmeta
+    // Clean up any legacy global fallback files from previous versions that caused player cloning
+    QString legacyEntityDir = FS::PathCombine(rpDir, "assets/minecraft/textures/entity");
+    if (QDir(legacyEntityDir).exists()) {
+        QFile::remove(FS::PathCombine(legacyEntityDir, "steve.png"));
+        QFile::remove(FS::PathCombine(legacyEntityDir, "alex.png"));
+        FS::deletePath(FS::PathCombine(legacyEntityDir, "player"));
+    }
+
+    // Setup OptiFine / ETF directories
+    QString optifineMobDir = FS::PathCombine(rpDir, "assets/minecraft/optifine/mob");
+    QString optifineRandomDir = FS::PathCombine(rpDir, "assets/minecraft/optifine/random/entity");
+
+    if (FS::ensureFolderPathExists(optifineMobDir) && FS::ensureFolderPathExists(optifineRandomDir)) {
+        // pack.mcmeta with multi-version format support
         QFile mcmeta(FS::PathCombine(rpDir, "pack.mcmeta"));
         if (mcmeta.open(QIODevice::WriteOnly)) {
-            mcmeta.write("{\"pack\":{\"pack_format\":15,\"description\":\"Offline Player Skin\"}}");
+            mcmeta.write("{\"pack\":{\"pack_format\":15,\"supported_formats\":{\"min_inclusive\":1,\"max_inclusive\":99},\"description\":\"Offline Player Skin (Targeted)\"}}");
             mcmeta.close();
         }
 
-        // Pre-1.19.3 paths
-        QFile steveOld(FS::PathCombine(assetsDir, "steve.png"));
-        if (steveOld.open(QIODevice::WriteOnly)) {
-            steveOld.write(session->skin_data);
-            steveOld.close();
-        }
-        QFile alexOld(FS::PathCombine(assetsDir, "alex.png"));
-        if (alexOld.open(QIODevice::WriteOnly)) {
-            alexOld.write(session->skin_data);
-            alexOld.close();
-        }
+        if (!playerName.isEmpty()) {
+            QString propContent = QString("skins.1=2\nname.1=%1\n").arg(playerName);
+            QByteArray propBytes = propContent.toUtf8();
 
-        // 1.19.3+ paths
-        const QStringList wideModels = { "steve.png", "zuri.png", "sunny.png", "makena.png", "kai.png", "efe.png", "ari.png", "noor.png" };
-        for (const auto& model : wideModels) {
-            QFile f(FS::PathCombine(wideDir, model));
-            if (f.open(QIODevice::WriteOnly)) {
-                f.write(session->skin_data);
-                f.close();
+            // 3.1. assets/minecraft/optifine/mob/
+            QFile steveProp(FS::PathCombine(optifineMobDir, "steve.properties"));
+            if (steveProp.open(QIODevice::WriteOnly)) {
+                steveProp.write(propBytes);
+                steveProp.close();
             }
-        }
-        const QStringList slimModels = { "alex.png", "zuri.png", "sunny.png", "makena.png", "kai.png", "efe.png", "ari.png", "noor.png" };
-        for (const auto& model : slimModels) {
-            QFile f(FS::PathCombine(slimDir, model));
-            if (f.open(QIODevice::WriteOnly)) {
-                f.write(session->skin_data);
-                f.close();
+            QFile steveSkin(FS::PathCombine(optifineMobDir, "steve2.png"));
+            if (steveSkin.open(QIODevice::WriteOnly)) {
+                steveSkin.write(session->skin_data);
+                steveSkin.close();
+            }
+
+            QFile alexProp(FS::PathCombine(optifineMobDir, "alex.properties"));
+            if (alexProp.open(QIODevice::WriteOnly)) {
+                alexProp.write(propBytes);
+                alexProp.close();
+            }
+            QFile alexSkin(FS::PathCombine(optifineMobDir, "alex2.png"));
+            if (alexSkin.open(QIODevice::WriteOnly)) {
+                alexSkin.write(session->skin_data);
+                alexSkin.close();
+            }
+
+            // 3.2. assets/minecraft/optifine/random/entity/ (ETF & alternative OptiFine structure)
+            QFile steveRandomProp(FS::PathCombine(optifineRandomDir, "steve.properties"));
+            if (steveRandomProp.open(QIODevice::WriteOnly)) {
+                steveRandomProp.write(propBytes);
+                steveRandomProp.close();
+            }
+            QFile steveRandomSkin(FS::PathCombine(optifineRandomDir, "steve2.png"));
+            if (steveRandomSkin.open(QIODevice::WriteOnly)) {
+                steveRandomSkin.write(session->skin_data);
+                steveRandomSkin.close();
+            }
+
+            QFile alexRandomProp(FS::PathCombine(optifineRandomDir, "alex.properties"));
+            if (alexRandomProp.open(QIODevice::WriteOnly)) {
+                alexRandomProp.write(propBytes);
+                alexRandomProp.close();
+            }
+            QFile alexRandomSkin(FS::PathCombine(optifineRandomDir, "alex2.png"));
+            if (alexRandomSkin.open(QIODevice::WriteOnly)) {
+                alexRandomSkin.write(session->skin_data);
+                alexRandomSkin.close();
             }
         }
     }
