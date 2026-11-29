@@ -9,18 +9,21 @@ namespace Performance {
 class JvmOptimizer {
 public:
     /**
-     * @brief Generates optimal JVM GC and memory arguments tailored for modern Minecraft
-     * and integrated GPUs like Intel Iris Xe.
+     * @brief Generates optimal JVM GC, memory, and concurrency arguments tailored for Minecraft
+     * on modern Intel hybrid CPUs (P/E-Cores) and integrated GPUs like Intel Iris Xe.
      *
-     * Adheres to user-guided priorities:
-     * - UseG1GC: Keep
-     * - MaxGCPauseMillis: 100ms (balanced to avoid CPU starvation of Iris Xe)
-     * - ParallelRefProcEnabled: Keep
-     * - AlwaysPreTouch: Removed (avoid early physical RAM commitment)
-     * - G1HeapRegionSize: Removed (let JVM calculate dynamic region size)
-     * - UseStringDeduplication: Off by default (avoid CPU overhead)
+     * Algorithms applied:
+     * 1. Concurrency Capping (TDP Protection): Limits ActiveProcessorCount to 8 on high-core CPUs,
+     *    preventing CPU threads from starving the shared 28W TDP package and causing Iris Xe GPU throttle.
+     * 2. JIT Burst Control: Limits CICompilerCount to 2 and enables TieredCompilation to eliminate
+     *    compilation stutter spikes during chunk generation.
+     * 3. GC Pause Pacing: Uses balanced G1GC (100ms pause target, ParallelRefProcEnabled) or Generational
+     *    ZGC (Java 21+) to prevent memory bus saturation and micro-stutters.
+     * 4. Memory Preservation: Disables AlwaysPreTouch and fixed 32M region size, preserving physical
+     *    RAM for Iris Xe shared VRAM.
+     * 5. DisableExplicitGC: Prevents mods from triggering full stop-the-world System.gc().
      */
-    static QStringList getOptimizedJvmArgs(const QStringList& userExtraArgs, uint64_t minMemMiB, uint64_t maxMemMiB);
+    static QStringList getOptimizedJvmArgs(const QStringList& userExtraArgs, uint64_t minMemMiB, uint64_t maxMemMiB, int javaMajorVersion = 0);
 };
 
 } // namespace Performance

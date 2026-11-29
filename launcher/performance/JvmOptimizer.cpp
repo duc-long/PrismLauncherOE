@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "JvmOptimizer.h"
+#include <QThread>
 
 namespace Performance {
 
-QStringList JvmOptimizer::getOptimizedJvmArgs(const QStringList& userExtraArgs, uint64_t minMemMiB, uint64_t maxMemMiB)
+QStringList JvmOptimizer::getOptimizedJvmArgs(const QStringList& userExtraArgs, uint64_t minMemMiB, uint64_t maxMemMiB, int javaMajorVersion)
 {
     Q_UNUSED(minMemMiB);
     Q_UNUSED(maxMemMiB);
@@ -11,13 +12,44 @@ QStringList JvmOptimizer::getOptimizedJvmArgs(const QStringList& userExtraArgs, 
     QStringList args;
     QString extraJoined = userExtraArgs.join(' ');
 
-    // Only apply balanced GC flags if the user has not explicitly configured custom GC flags
+    // 1. TDP Protection & Concurrency Capping
+    // On Alder Lake (e.g. i5-1240P with 4P+8E = 16 threads), JVM defaulting to 16 threads draws >40W,
+    // which starves the shared 28W TDP power envelope and throttles Iris Xe GPU down to 400MHz.
+    // Capping ActiveProcessorCount to 8 preserves package power headroom so Iris Xe stays at full 1300MHz boost.
+    if (QThread::idealThreadCount() > 8 && !extraJoined.contains("-XX:ActiveProcessorCount")) {
+        args << "-XX:ActiveProcessorCount=8";
+    }
+
+    // 2. JIT Compiler Stutter Smoothing
+    // Restrict background C1/C2 compilation threads to 2 to eliminate frame drops when chunks load.
+    if (!extraJoined.contains("-XX:CICompilerCount")) {
+        args << "-XX:CICompilerCount=2";
+    }
+    if (!extraJoined.contains("-XX:+TieredCompilation") && !extraJoined.contains("-XX:-TieredCompilation")) {
+        args << "-XX:+TieredCompilation";
+    }
+
+    // 3. Garbage Collection & Memory Bus Bandwidth Preservation
+    // Only apply balanced GC flags if the user has not configured custom GC flags
     if (!extraJoined.contains("-XX:+Use") && !extraJoined.contains("-XX:MaxGCPauseMillis")) {
-        // Balanced G1GC settings for smooth frame times without CPU overload
-        args << "-XX:+UnlockExperimentalVMOptions";
-        args << "-XX:+UseG1GC";
-        args << "-XX:MaxGCPauseMillis=100";
-        args << "-XX:+ParallelRefProcEnabled";
+        if (javaMajorVersion >= 21 && extraJoined.contains("ZGC")) {
+            // Generational ZGC for Java 21+ with sub-millisecond pauses
+            args << "-XX:+UnlockExperimentalVMOptions";
+            args << "-XX:+UseZGC";
+            args << "-XX:+ZGenerational";
+        } else {
+            // Balanced G1GC settings tailored for Minecraft client
+            args << "-XX:+UnlockExperimentalVMOptions";
+            args << "-XX:+UseG1GC";
+            // 100ms pause target prevents G1GC from firing continuous mark cycles that choke the Iris Xe UMA memory bus
+            args << "-XX:MaxGCPauseMillis=100";
+            // Parallel reference processing cleans WeakReferences in parallel
+            args << "-XX:+ParallelRefProcEnabled";
+            // Disable string deduplication CPU overhead
+            args << "-XX:-UseStringDeduplication";
+            // Prevent mods or libraries from calling freeze-inducing System.gc()
+            args << "-XX:+DisableExplicitGC";
+        }
     }
 
     return args;

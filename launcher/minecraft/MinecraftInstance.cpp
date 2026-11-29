@@ -625,7 +625,8 @@ QStringList MinecraftInstance::javaArguments()
     // Balanced JVM GC & memory optimizations
     int min = settings()->get("MinMemAlloc").toInt();
     int max = settings()->get("MaxMemAlloc").toInt();
-    args.append(Performance::JvmOptimizer::getOptimizedJvmArgs(extraArguments(), min, max));
+    JavaVersion javaVersion = getJavaVersion();
+    args.append(Performance::JvmOptimizer::getOptimizedJvmArgs(extraArguments(), min, max, javaVersion.major()));
 
     // LWJGL2 reads `LWJGL_DISABLE_XRANDR` to force disable xrandr usage and fall back to xf86videomode.
     // It *SHOULD* check for the executable to exist before trying to use it for queries but it doesnt,
@@ -645,7 +646,6 @@ QStringList MinecraftInstance::javaArguments()
         args << QString("-Xmx%1m").arg(min);
     }
 
-    JavaVersion javaVersion = getJavaVersion();
     if (javaVersion.isModular() && shouldApplyOnlineFixes())
         // allow reflective access to java.net - required by the skin fix
         args << "--add-opens" << "java.base/java.net=ALL-UNNAMED";

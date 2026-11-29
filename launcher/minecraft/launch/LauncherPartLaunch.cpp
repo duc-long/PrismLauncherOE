@@ -212,8 +212,8 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
             emit logLine(QString("Minecraft process ID: %1\n\n").arg(m_process.processId()), MessageLevel::Launcher);
             m_parent->setPid(m_process.processId());
 
-            Performance::CpuScheduler::onGameStarting(m_process.processId());
-            emit logLine("Applied CPU Hybrid Scheduling: Minecraft boosted (Above Normal & EcoQoS off), Launcher moved to E-Core (EcoQoS on)\n", MessageLevel::Launcher);
+            QString schedInfo = Performance::CpuScheduler::onGameStarting(m_process.processId());
+            emit logLine(schedInfo + "\n\n", MessageLevel::Launcher);
 
             // send the launch script to the launcher part
             m_process.write(m_launchScript.toUtf8());

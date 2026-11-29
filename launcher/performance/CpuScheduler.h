@@ -1,25 +1,41 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QString>
 #include <QtGlobal>
 
 namespace Performance {
 
+struct CpuTopology {
+    int pCoreCount = 0;
+    int eCoreCount = 0;
+    bool isHybrid = false;
+};
+
 class CpuScheduler {
 public:
     /**
-     * @brief Called when Minecraft starts.
-     * - Elevates Minecraft priority to ABOVE_NORMAL_PRIORITY_CLASS to prevent background micro-stutters.
-     * - Disables Windows EcoQoS (Power Throttling) on Minecraft so it runs at full speed on P-cores.
-     * - Enables Windows EcoQoS on the Launcher and lowers its priority to BELOW_NORMAL to yield CPU/power to the game.
-     * - Trims Launcher memory working set once to release RAM for GPU shared memory.
+     * @brief Detects system CPU topology (P-Cores vs E-Cores).
      */
-    static void onGameStarting(qint64 gamePid);
+    static CpuTopology detectCpuTopology();
+
+    /**
+     * @brief Called when Minecraft starts.
+     * - Discovers P-Cores vs E-Cores via GetSystemCpuSetInformation on Windows.
+     * - Pins Launcher to E-Cores via SetProcessDefaultCpuSets, freeing P-Cores for Minecraft.
+     * - Elevates Minecraft priority to ABOVE_NORMAL_PRIORITY_CLASS.
+     * - Disables Windows EcoQoS on Minecraft so it runs at full speed on P-cores.
+     * - Enables Windows EcoQoS on Launcher and lowers its priority to BELOW_NORMAL.
+     * - Trims Launcher memory working set to release physical RAM for GPU shared memory.
+     * @return Summary string of applied actions for launcher logging.
+     */
+    static QString onGameStarting(qint64 gamePid);
 
     /**
      * @brief Called when Minecraft exits.
      * - Restores Launcher priority to NORMAL_PRIORITY_CLASS.
-     * - Disables EcoQoS on the Launcher.
+     * - Disables EcoQoS on Launcher.
+     * - Clears default CPU Sets for Launcher so it can use all cores again.
      */
     static void onGameExited();
 };

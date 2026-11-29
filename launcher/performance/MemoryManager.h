@@ -22,6 +22,12 @@ public:
     static bool isIntegratedGpu();
     static uint64_t getAvailableMemoryMiB();
     static uint64_t getTotalMemoryMiB();
+
+    /**
+     * @brief Computes mathematically safe maximum heap for the current hardware topology.
+     * Prevents Iris Xe unified memory (UMA) starvation.
+     */
+    static uint64_t calculateOptimalHeap(uint64_t configuredMaxMiB);
 };
 
 } // namespace Performance

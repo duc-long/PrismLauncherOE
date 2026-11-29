@@ -28,6 +28,19 @@ uint64_t MemoryManager::getTotalMemoryMiB()
     return HardwareInfo::totalRamMiB();
 }
 
+uint64_t MemoryManager::calculateOptimalHeap(uint64_t configuredMaxMiB)
+{
+    uint64_t total = getTotalMemoryMiB();
+    bool igpu = isIntegratedGpu();
+
+    if (igpu && total <= 16384) {
+        // Iris Xe needs at least 2 GB reserved for shared VRAM and Windows needs 2.5 GB.
+        // Capping at 4096 MiB ensures VRAM and system never page to SSD.
+        return std::min<uint64_t>(configuredMaxMiB, 4096);
+    }
+    return configuredMaxMiB;
+}
+
 MemoryStatus MemoryManager::checkMemory(uint64_t configuredMinMiB, uint64_t configuredMaxMiB)
 {
     MemoryStatus status;
