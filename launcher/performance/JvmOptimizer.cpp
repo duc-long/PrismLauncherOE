@@ -48,6 +48,9 @@ QStringList JvmOptimizer::getOptimizedJvmArgs(const QStringList& userExtraArgs, 
             // Balanced G1GC settings tailored for Minecraft client
             args << "-XX:+UnlockExperimentalVMOptions";
             args << "-XX:+UseG1GC";
+            args << "-XX:G1NewSizePercent=20";
+            args << "-XX:G1ReservePercent=15";
+            args << "-XX:SurvivorRatio=32";
             // 100ms pause target prevents G1GC from firing continuous mark cycles that choke the Iris Xe UMA memory bus
             args << "-XX:MaxGCPauseMillis=100";
             // Parallel reference processing cleans WeakReferences in parallel
@@ -57,6 +60,24 @@ QStringList JvmOptimizer::getOptimizedJvmArgs(const QStringList& userExtraArgs, 
             // Prevent mods or libraries from calling freeze-inducing System.gc()
             args << "-XX:+DisableExplicitGC";
         }
+    }
+
+    // 4. Low-Latency Network & Storage I/O Optimization
+    // Direct IPv4 stack bypasses dual-stack DNS lookup delays, reducing multiplayer ping jitter
+    if (!extraJoined.contains("java.net.preferIPv4Stack")) {
+        args << "-Djava.net.preferIPv4Stack=true";
+    }
+    // Prevent random 50-250ms freeze spikes from JVM writing hsperfdata to %TEMP%
+    if (!extraJoined.contains("-XX:+PerfDisableSharedMem") && !extraJoined.contains("-XX:-PerfDisableSharedMem")) {
+        args << "-XX:+PerfDisableSharedMem";
+    }
+    // Pre-touch all heap pages during game loading to eliminate page-fault micro-stutters during gameplay
+    if (MemoryManager::getTotalMemoryMiB() >= 4096 && !extraJoined.contains("-XX:+AlwaysPreTouch") && !extraJoined.contains("-XX:-AlwaysPreTouch")) {
+        args << "-XX:+AlwaysPreTouch";
+    }
+    // Keep thread allocations bound to local memory channels, reducing memory bus contention for Iris Xe VRAM
+    if (!extraJoined.contains("-XX:+UseNUMA") && !extraJoined.contains("-XX:-UseNUMA")) {
+        args << "-XX:+UseNUMA";
     }
 
     return args;
