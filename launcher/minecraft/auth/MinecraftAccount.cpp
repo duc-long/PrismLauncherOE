@@ -267,6 +267,8 @@ void MinecraftAccount::fillSession(AuthSessionPtr session)
     } else {
         session->session = "-";
     }
+    session->skin_data = data.minecraftProfile.skin.data;
+    session->skin_variant = data.minecraftProfile.skin.variant;
 }
 
 void MinecraftAccount::decrementUses()

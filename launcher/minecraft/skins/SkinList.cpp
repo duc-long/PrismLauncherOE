@@ -89,18 +89,22 @@ bool SkinList::update()
 
     bool needsSave = false;
     const auto& skin = m_acct->accountData()->minecraftProfile.skin;
-    if (!skin.url.isEmpty() && !skin.data.isEmpty()) {
+    if (!skin.data.isEmpty()) {
         QPixmap skinTexture;
         SkinModel* nskin = nullptr;
         for (auto i = 0; i < newSkins.size(); i++) {
-            if (newSkins[i].getURL() == skin.url) {
+            if (!skin.url.isEmpty() && newSkins[i].getURL() == skin.url) {
+                nskin = &newSkins[i];
+                break;
+            }
+            if (!skin.id.isEmpty() && newSkins[i].name() == skin.id) {
                 nskin = &newSkins[i];
                 break;
             }
         }
         if (!nskin) {
-            auto name = m_acct->profileName() + ".png";
-            if (QFileInfo(m_dir.absoluteFilePath(name)).exists()) {
+            auto name = (skin.id.isEmpty() ? m_acct->profileName() : skin.id) + ".png";
+            if (!skin.url.isEmpty() && QFileInfo(m_dir.absoluteFilePath(name)).exists()) {
                 name = QUrl(skin.url).fileName() + ".png";
             }
             auto path = m_dir.absoluteFilePath(name);
@@ -372,7 +376,10 @@ int SkinList::getSelectedAccountSkin()
 {
     const auto& skin = m_acct->accountData()->minecraftProfile.skin;
     for (int i = 0; i < m_skinList.count(); i++) {
-        if (m_skinList[i].getURL() == skin.url) {
+        if (!skin.url.isEmpty() && m_skinList[i].getURL() == skin.url) {
+            return i;
+        }
+        if (!skin.id.isEmpty() && m_skinList[i].name() == skin.id) {
             return i;
         }
     }

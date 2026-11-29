@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QByteArray>
 #include <QString>
 #include <memory>
 
@@ -25,6 +26,9 @@ struct AuthSession {
     QString user_type;
     // the actual launch mode for this session
     LaunchMode launchMode;
+    // custom skin data and variant
+    QByteArray skin_data;
+    QString skin_variant;
 };
 
 using AuthSessionPtr = std::shared_ptr<AuthSession>;

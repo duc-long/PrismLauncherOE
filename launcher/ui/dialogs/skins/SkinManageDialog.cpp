@@ -90,6 +90,11 @@ SkinManageDialog::SkinManageDialog(QWidget* parent, MinecraftAccountPtr acct)
 
     setupCapes();
 
+    if (m_acct->accountType() == AccountType::Offline) {
+        m_ui->capeBox->setVisible(false);
+        setWindowTitle(tr("Manage Skins (Offline)"));
+    }
+
     m_ui->listView->setCurrentIndex(m_list.index(m_list.getSelectedAccountSkin()));
 
     m_ui->buttonBox->button(QDialogButtonBox::Cancel)->setText(tr("Cancel"));
@@ -286,14 +291,35 @@ void SkinManageDialog::accept()
     }
     auto path = skin->getPath();
 
-    ProgressDialog prog(this);
-    NetJob::Ptr skinUpload{ new NetJob(tr("Change skin"), APPLICATION->network(), 1) };
-
     if (!QFile::exists(path)) {
         CustomMessageBox::selectable(this, tr("Skin Upload"), tr("Skin file does not exist!"), QMessageBox::Warning)->exec();
         reject();
         return;
     }
+
+    if (m_acct->accountType() == AccountType::Offline) {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) {
+            CustomMessageBox::selectable(this, tr("Skin Error"), tr("Failed to open skin file!"), QMessageBox::Warning)->exec();
+            reject();
+            return;
+        }
+        auto skinData = file.readAll();
+        file.close();
+
+        auto* accountData = m_acct->accountData();
+        accountData->minecraftProfile.skin.data = skinData;
+        accountData->minecraftProfile.skin.id = skin->name();
+        accountData->minecraftProfile.skin.variant = skin->getModelString();
+        accountData->minecraftProfile.skin.url = skin->getURL();
+        m_acct->emit changed();
+
+        QDialog::accept();
+        return;
+    }
+
+    ProgressDialog prog(this);
+    NetJob::Ptr skinUpload{ new NetJob(tr("Change skin"), APPLICATION->network(), 1) };
 
     skinUpload->addNetAction(makeSkinUploadRequest(m_acct->accessToken(), skin->getPath(), skin->getModelString()));
 
@@ -314,6 +340,17 @@ void SkinManageDialog::accept()
 
 void SkinManageDialog::on_resetBtn_clicked()
 {
+    if (m_acct->accountType() == AccountType::Offline) {
+        auto* accountData = m_acct->accountData();
+        accountData->minecraftProfile.skin.data.clear();
+        accountData->minecraftProfile.skin.id.clear();
+        accountData->minecraftProfile.skin.variant.clear();
+        accountData->minecraftProfile.skin.url.clear();
+        m_acct->emit changed();
+        QDialog::accept();
+        return;
+    }
+
     ProgressDialog prog(this);
     NetJob::Ptr skinReset{ new NetJob(tr("Reset skin"), APPLICATION->network(), 1) };
     skinReset->addNetAction(makeSkinDeleteRequest(m_acct->accessToken()));

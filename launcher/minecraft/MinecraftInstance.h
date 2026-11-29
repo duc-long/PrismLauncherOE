@@ -132,6 +132,8 @@ class MinecraftInstance : public BaseInstance {
     QString getLauncher();
     bool shouldApplyOnlineFixes();
 
+    void exportOfflineSkin(AuthSessionPtr session);
+
     /// get variables for launch command variable substitution/environment
     QMap<QString, QString> getVariables() override;
 

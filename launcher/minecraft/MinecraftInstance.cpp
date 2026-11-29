@@ -1149,6 +1149,7 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     auto pptr = process.get();
 
     APPLICATION->icons()->saveIcon(iconKey(), FS::PathCombine(gameRoot(), "icon.png"), "PNG");
+    exportOfflineSkin(session);
 
     // print a header
     {
@@ -1366,6 +1367,96 @@ QList<Mod*> MinecraftInstance::getJarMods() const
         mods.push_back(new Mod(QFileInfo(jar[0])));
     }
     return mods;
+}
+
+void MinecraftInstance::exportOfflineSkin(AuthSessionPtr session)
+{
+    if (!session || session->skin_data.isEmpty()) {
+        return;
+    }
+
+    // 1. Export for CustomSkinLoader mod
+    QString cslDir = FS::PathCombine(gameRoot(), "CustomSkinLoader", "LocalSkin", "skins");
+    if (FS::ensureFolderPathExists(cslDir)) {
+        if (!session->player_name.isEmpty()) {
+            QFile file1(FS::PathCombine(cslDir, session->player_name + ".png"));
+            if (file1.open(QIODevice::WriteOnly)) {
+                file1.write(session->skin_data);
+                file1.close();
+            }
+        }
+        if (!session->uuid.isEmpty()) {
+            QFile file2(FS::PathCombine(cslDir, session->uuid + ".png"));
+            if (file2.open(QIODevice::WriteOnly)) {
+                file2.write(session->skin_data);
+                file2.close();
+            }
+        }
+    }
+
+    // 2. Export for OfflineSkins / SkinRestorer mod
+    QString osDir = FS::PathCombine(gameRoot(), "cachedImages", "skins");
+    if (FS::ensureFolderPathExists(osDir)) {
+        if (!session->uuid.isEmpty()) {
+            QFile file(FS::PathCombine(osDir, session->uuid + ".png"));
+            if (file.open(QIODevice::WriteOnly)) {
+                file.write(session->skin_data);
+                file.close();
+            }
+        }
+        if (!session->player_name.isEmpty()) {
+            QFile file(FS::PathCombine(osDir, session->player_name + ".png"));
+            if (file.open(QIODevice::WriteOnly)) {
+                file.write(session->skin_data);
+                file.close();
+            }
+        }
+    }
+
+    // 3. Export as a vanilla Resource Pack so players without mods can also use it
+    QString rpDir = FS::PathCombine(gameRoot(), "resourcepacks", "OfflineSkin");
+    QString assetsDir = FS::PathCombine(rpDir, "assets", "minecraft", "textures", "entity");
+    QString wideDir = FS::PathCombine(assetsDir, "player", "wide");
+    QString slimDir = FS::PathCombine(assetsDir, "player", "slim");
+
+    if (FS::ensureFolderPathExists(assetsDir) && FS::ensureFolderPathExists(wideDir) && FS::ensureFolderPathExists(slimDir)) {
+        // pack.mcmeta
+        QFile mcmeta(FS::PathCombine(rpDir, "pack.mcmeta"));
+        if (mcmeta.open(QIODevice::WriteOnly)) {
+            mcmeta.write("{\"pack\":{\"pack_format\":15,\"description\":\"Offline Player Skin\"}}");
+            mcmeta.close();
+        }
+
+        // Pre-1.19.3 paths
+        QFile steveOld(FS::PathCombine(assetsDir, "steve.png"));
+        if (steveOld.open(QIODevice::WriteOnly)) {
+            steveOld.write(session->skin_data);
+            steveOld.close();
+        }
+        QFile alexOld(FS::PathCombine(assetsDir, "alex.png"));
+        if (alexOld.open(QIODevice::WriteOnly)) {
+            alexOld.write(session->skin_data);
+            alexOld.close();
+        }
+
+        // 1.19.3+ paths
+        const QStringList wideModels = { "steve.png", "zuri.png", "sunny.png", "makena.png", "kai.png", "efe.png", "ari.png", "noor.png" };
+        for (const auto& model : wideModels) {
+            QFile f(FS::PathCombine(wideDir, model));
+            if (f.open(QIODevice::WriteOnly)) {
+                f.write(session->skin_data);
+                f.close();
+            }
+        }
+        const QStringList slimModels = { "alex.png", "zuri.png", "sunny.png", "makena.png", "kai.png", "efe.png", "ari.png", "noor.png" };
+        for (const auto& model : slimModels) {
+            QFile f(FS::PathCombine(slimDir, model));
+            if (f.open(QIODevice::WriteOnly)) {
+                f.write(session->skin_data);
+                f.close();
+            }
+        }
+    }
 }
 
 #include "MinecraftInstance.moc"
