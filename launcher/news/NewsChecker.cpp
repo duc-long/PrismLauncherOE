@@ -46,6 +46,16 @@ NewsChecker::NewsChecker(QNetworkAccessManager* network, QString feedUrl) : m_fe
 
 void NewsChecker::reloadNews()
 {
+    if (m_feedUrl.isEmpty() || m_feedUrl.contains("prismlauncher.org")) {
+        m_entry = APPLICATION->metacache()->resolveEntry("feed", "feed.xml");
+        if (m_entry && m_entry->isLocal()) {
+            QFile::remove(m_entry->getFullPath());
+        }
+        m_newsEntries.clear();
+        emit newsLoaded();
+        return;
+    }
+
     // Start a netjob to download the RSS feed and call rssDownloadFinished() when it's done.
     if (isLoadingNews()) {
         qDebug() << "Ignored request to reload news. Currently reloading already.";
@@ -99,6 +109,10 @@ void NewsChecker::rssDownloadFinished()
         entry.reset(new NewsEntry());
         QString errorMsg = "An unknown error occurred.";
         if (NewsEntry::fromXmlElement(element, entry.get(), &errorMsg)) {
+            if (entry->title.contains("Prism Launcher", Qt::CaseInsensitive) ||
+                entry->link.contains("prismlauncher.org", Qt::CaseInsensitive)) {
+                continue;
+            }
             qDebug() << "Loaded news entry" << entry->title;
             m_newsEntries.append(entry);
         } else {

@@ -108,7 +108,13 @@ Config::Config()
     }
 
     NEWS_RSS_URL = "@Launcher_NEWS_RSS_URL@";
+    if (NEWS_RSS_URL.contains("prismlauncher.org")) {
+        NEWS_RSS_URL = "";
+    }
     NEWS_OPEN_URL = "@Launcher_NEWS_OPEN_URL@";
+    if (NEWS_OPEN_URL.contains("prismlauncher.org")) {
+        NEWS_OPEN_URL = "";
+    }
     WIKI_URL = "@Launcher_WIKI_URL@";
     HELP_URL = "@Launcher_HELP_URL@";
     LOGIN_CALLBACK_URL = "@Launcher_LOGIN_CALLBACK_URL@";

@@ -262,7 +262,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     // add the toolbar toggles to the view menu
     ui->viewMenu->addAction(ui->instanceToolBar->toggleViewAction());
-    ui->viewMenu->addAction(ui->newsToolBar->toggleViewAction());
+    if (!BuildConfig.NEWS_RSS_URL.isEmpty()) {
+        ui->viewMenu->addAction(ui->newsToolBar->toggleViewAction());
+    }
 
     updateThemeMenu();
     updateMainToolBar();
@@ -302,7 +304,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
         connect(newsLabel, &QAbstractButton::clicked, this, &MainWindow::newsButtonClicked);
         connect(m_newsChecker.get(), &NewsChecker::newsLoaded, this, &MainWindow::updateNewsLabel);
-        updateNewsLabel();
+        if (BuildConfig.NEWS_RSS_URL.isEmpty()) {
+            ui->newsToolBar->setVisible(false);
+        } else {
+            updateNewsLabel();
+        }
     }
 
     // Create the instance list widget
@@ -405,8 +411,12 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     // load the news
     {
-        m_newsChecker->reloadNews();
-        updateNewsLabel();
+        if (!BuildConfig.NEWS_RSS_URL.isEmpty()) {
+            m_newsChecker->reloadNews();
+            updateNewsLabel();
+        } else {
+            ui->newsToolBar->setVisible(false);
+        }
     }
 
     if (APPLICATION->updaterEnabled()) {
@@ -806,6 +816,11 @@ bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
 
 void MainWindow::updateNewsLabel()
 {
+    if (BuildConfig.NEWS_RSS_URL.isEmpty()) {
+        ui->newsToolBar->setVisible(false);
+        return;
+    }
+
     if (m_newsChecker->isLoadingNews()) {
         newsLabel->setText(tr("Loading news..."));
         newsLabel->setEnabled(false);
@@ -816,10 +831,12 @@ void MainWindow::updateNewsLabel()
             newsLabel->setText(entries[0]->title);
             newsLabel->setEnabled(true);
             ui->actionMoreNews->setVisible(true);
+            ui->newsToolBar->setVisible(true);
         } else {
             newsLabel->setText(tr("No news available."));
             newsLabel->setEnabled(false);
             ui->actionMoreNews->setVisible(false);
+            ui->newsToolBar->setVisible(false);
         }
     }
 }

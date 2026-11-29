@@ -8,40 +8,32 @@
 #include <windows.h>
 #include <vector>
 
-#ifndef PROCESS_POWER_THROTTLING_CURRENT_VERSION
-typedef struct _PROCESS_POWER_THROTTLING_STATE {
-    ULONG Version;
-    ULONG ControlMask;
-    ULONG StateMask;
-} PROCESS_POWER_THROTTLING_STATE, *PPROCESS_POWER_THROTTLING_STATE;
-#define PROCESS_POWER_THROTTLING_CURRENT_VERSION 1
-#define PROCESS_POWER_THROTTLING_EXECUTION_SPEED 0x1
-#endif
-
-#ifndef ProcessPowerThrottling
-#define ProcessPowerThrottling ((PROCESS_INFORMATION_CLASS)4)
-#endif
-
 namespace {
 
 #pragma pack(push, 8)
+struct PrismCpuSetData {
+    DWORD Id;
+    WORD Group;
+    BYTE LogicalProcessorIndex;
+    BYTE CoreIndex;
+    BYTE LastLevelCacheIndex;
+    BYTE NumaNodeIndex;
+    BYTE EfficiencyClass;
+    BYTE AllFlags;
+    DWORD Reserved;
+    DWORD64 AllocationTag;
+};
+
 struct PrismCpuSetInformation {
     DWORD Size;
     DWORD Type; // 0 == CpuSetInformation
-    union {
-        struct {
-            DWORD Id;
-            WORD Group;
-            BYTE LogicalProcessorIndex;
-            BYTE CoreIndex;
-            BYTE LastLevelCacheIndex;
-            BYTE NumaNodeIndex;
-            BYTE EfficiencyClass;
-            BYTE AllFlags;
-            DWORD Reserved;
-            DWORD64 AllocationTag;
-        } CpuSet;
-    };
+    PrismCpuSetData CpuSet;
+};
+
+struct PrismPowerThrottlingState {
+    ULONG Version;
+    ULONG ControlMask;
+    ULONG StateMask;
 };
 #pragma pack(pop)
 
@@ -59,14 +51,32 @@ typedef BOOL (WINAPI *pfnSetProcessDefaultCpuSets)(
     ULONG CpuSetIdCount
 );
 
+typedef BOOL (WINAPI *pfnSetProcessInformation)(
+    HANDLE Process,
+    DWORD ProcessInformationClass,
+    LPVOID ProcessInformation,
+    DWORD ProcessInformationSize
+);
+
 void setEcoQoS(HANDLE hProcess, bool enable)
 {
-    PROCESS_POWER_THROTTLING_STATE powerThrottling;
+    HMODULE hKernel = GetModuleHandleW(L"kernel32.dll");
+    if (!hKernel) {
+        return;
+    }
+    auto pfnSetProcInfo = reinterpret_cast<pfnSetProcessInformation>(
+        GetProcAddress(hKernel, "SetProcessInformation")
+    );
+    if (!pfnSetProcInfo) {
+        return;
+    }
+
+    PrismPowerThrottlingState powerThrottling;
     RtlZeroMemory(&powerThrottling, sizeof(powerThrottling));
-    powerThrottling.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
-    powerThrottling.ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
-    powerThrottling.StateMask = enable ? PROCESS_POWER_THROTTLING_EXECUTION_SPEED : 0;
-    SetProcessInformation(hProcess, ProcessPowerThrottling, &powerThrottling, sizeof(powerThrottling));
+    powerThrottling.Version = 1; // PROCESS_POWER_THROTTLING_CURRENT_VERSION
+    powerThrottling.ControlMask = 0x1; // PROCESS_POWER_THROTTLING_EXECUTION_SPEED
+    powerThrottling.StateMask = enable ? 0x1 : 0;
+    pfnSetProcInfo(hProcess, 4 /* ProcessPowerThrottling */, &powerThrottling, sizeof(powerThrottling));
 }
 
 } // namespace
