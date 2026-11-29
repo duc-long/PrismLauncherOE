@@ -266,6 +266,7 @@ void MinecraftAccount::fillSession(AuthSessionPtr session)
         session->session = "token:" + data.accessToken() + ":" + data.profileId();
     } else {
         session->session = "-";
+        session->access_token = "0";
     }
     session->skin_data = data.minecraftProfile.skin.data;
     session->skin_variant = data.minecraftProfile.skin.variant;

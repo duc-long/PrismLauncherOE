@@ -93,6 +93,15 @@ void LauncherPartLaunch::executeTask()
 
     m_launchScript = instance->createLaunchScript(m_session, m_targetToJoin);
     QStringList args = instance->javaArguments();
+
+    if (m_session && (m_session->access_token.isEmpty() || m_session->access_token == "0" || m_session->user_type == "legacy")) {
+        args << "-Dminecraft.api.env=custom";
+        args << "-Dminecraft.api.auth.host=https://nope.invalid";
+        args << "-Dminecraft.api.account.host=https://nope.invalid";
+        args << "-Dminecraft.api.profiles.host=https://nope.invalid";
+        args << "-Dminecraft.api.session.host=https://nope.invalid";
+        args << "-Dminecraft.api.services.host=https://nope.invalid";
+    }
     QString allArgs = args.join(" ");
     emit logLine("Java arguments:\n  " + m_parent->censorPrivateInfo(allArgs) + "\n", MessageLevel::Launcher);
 
