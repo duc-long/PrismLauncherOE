@@ -132,7 +132,10 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
           SYSTEM: ${{ matrix.system }}
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
-          nix build --no-link --print-out-paths .#prismlauncher \
-            | tee -a "$GITHUB_STEP_SUMMARY" \
-            | xargs cachix pin prismlauncher "$TAG"-"$SYSTEM"
+          OUT_PATH=$(nix build --no-link --print-out-paths .#prismlauncher)
+          echo "$OUT_PATH" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -n "$CACHIX_AUTH_TOKEN" ] && [ "${{ github.repository }}" = "PrismLauncher/PrismLauncher" ]; then
+            echo "$OUT_PATH" | xargs cachix pin prismlauncher "$TAG"-"$SYSTEM" || true
+          fi
