@@ -52,7 +52,6 @@
    <attribute name="toolBarBreak">
     <bool>false</bool>
    </attribute>
-   <addaction name="actionAddMicrosoft"/>
    <addaction name="actionAddOffline"/>
    <addaction name="actionRefresh"/>
    <addaction name="actionRemove"/>
@@ -86,13 +85,16 @@
    </property>
   </action>
   <action name="actionAddMicrosoft">
+   <property name="visible">
+    <bool>false</bool>
+   </property>
    <property name="text">
     <string>&amp;Add Microsoft</string>
    </property>
   </action>
   <action name="actionAddOffline">
    <property name="text">
-    <string>Add &amp;Offline</string>
+    <string>&amp;Add Account</string>
    </property>
   </action>
   <action name="actionRefresh">
