@@ -22,16 +22,12 @@ typedef struct _PROCESS_POWER_THROTTLING_STATE {
 #define ProcessPowerThrottling ((PROCESS_INFORMATION_CLASS)4)
 #endif
 
-#ifndef CPU_SET_INFORMATION_TYPE
-typedef enum _CPU_SET_INFORMATION_TYPE {
-    CpuSetInformation
-} CPU_SET_INFORMATION_TYPE;
-#endif
+namespace {
 
 #pragma pack(push, 8)
-typedef struct _SYSTEM_CPU_SET_INFORMATION {
+struct PrismCpuSetInformation {
     DWORD Size;
-    CPU_SET_INFORMATION_TYPE Type;
+    DWORD Type; // 0 == CpuSetInformation
     union {
         struct {
             DWORD Id;
@@ -46,11 +42,11 @@ typedef struct _SYSTEM_CPU_SET_INFORMATION {
             DWORD64 AllocationTag;
         } CpuSet;
     };
-} SYSTEM_CPU_SET_INFORMATION, *PSYSTEM_CPU_SET_INFORMATION;
+};
 #pragma pack(pop)
 
 typedef BOOL (WINAPI *pfnGetSystemCpuSetInformation)(
-    PSYSTEM_CPU_SET_INFORMATION Information,
+    void *Information,
     ULONG BufferLength,
     PULONG ReturnedLength,
     HANDLE Process,
@@ -62,8 +58,6 @@ typedef BOOL (WINAPI *pfnSetProcessDefaultCpuSets)(
     const ULONG *CpuSetIds,
     ULONG CpuSetIdCount
 );
-
-namespace {
 
 void setEcoQoS(HANDLE hProcess, bool enable)
 {
@@ -92,11 +86,11 @@ CpuTopology CpuScheduler::detectCpuTopology()
         pfnGetCpuSets(nullptr, 0, &returnedLen, GetCurrentProcess(), 0);
         if (returnedLen > 0) {
             std::vector<BYTE> buffer(returnedLen);
-            if (pfnGetCpuSets(reinterpret_cast<PSYSTEM_CPU_SET_INFORMATION>(buffer.data()), returnedLen, &returnedLen, GetCurrentProcess(), 0)) {
+            if (pfnGetCpuSets(buffer.data(), returnedLen, &returnedLen, GetCurrentProcess(), 0)) {
                 ULONG offset = 0;
                 while (offset < returnedLen) {
-                    auto* info = reinterpret_cast<PSYSTEM_CPU_SET_INFORMATION>(buffer.data() + offset);
-                    if (info->Type == CpuSetInformation) {
+                    auto* info = reinterpret_cast<PrismCpuSetInformation*>(buffer.data() + offset);
+                    if (info->Type == 0) { // 0 == CpuSetInformation
                         if (info->CpuSet.EfficiencyClass > 0) {
                             topology.pCoreCount++;
                         } else {
@@ -129,11 +123,11 @@ QString CpuScheduler::onGameStarting(qint64 gamePid)
         pfnGetCpuSets(nullptr, 0, &returnedLen, GetCurrentProcess(), 0);
         if (returnedLen > 0) {
             std::vector<BYTE> buffer(returnedLen);
-            if (pfnGetCpuSets(reinterpret_cast<PSYSTEM_CPU_SET_INFORMATION>(buffer.data()), returnedLen, &returnedLen, GetCurrentProcess(), 0)) {
+            if (pfnGetCpuSets(buffer.data(), returnedLen, &returnedLen, GetCurrentProcess(), 0)) {
                 ULONG offset = 0;
                 while (offset < returnedLen) {
-                    auto* info = reinterpret_cast<PSYSTEM_CPU_SET_INFORMATION>(buffer.data() + offset);
-                    if (info->Type == CpuSetInformation) {
+                    auto* info = reinterpret_cast<PrismCpuSetInformation*>(buffer.data() + offset);
+                    if (info->Type == 0) { // 0 == CpuSetInformation
                         if (info->CpuSet.EfficiencyClass > 0) {
                             pCoreSetIds.push_back(info->CpuSet.Id);
                         } else {
