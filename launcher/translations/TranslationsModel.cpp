@@ -548,6 +548,9 @@ QString TranslationsModel::selectedLanguage() const
 
 void TranslationsModel::downloadIndex()
 {
+    if (BuildConfig.TRANSLATION_FILES_URL.isEmpty()) {
+        return;
+    }
     if (d->m_indexJob || d->m_downloadJob) {
         return;
     }
@@ -566,6 +569,9 @@ void TranslationsModel::downloadIndex()
 
 void TranslationsModel::updateLanguage(const QString& key)
 {
+    if (BuildConfig.TRANSLATION_FILES_URL.isEmpty()) {
+        return;
+    }
     if (key == g_defaultLangCode) {
         qWarning() << "Cannot update builtin language" << key;
         return;
@@ -582,6 +588,9 @@ void TranslationsModel::updateLanguage(const QString& key)
 
 void TranslationsModel::downloadTranslation(const QString& key)
 {
+    if (BuildConfig.TRANSLATION_FILES_URL.isEmpty()) {
+        return;
+    }
     if (d->m_downloadJob) {
         d->m_nextDownload = key;
         return;

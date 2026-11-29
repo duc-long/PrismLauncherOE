@@ -63,9 +63,14 @@ QString LanguageSelectionWidget::getSelectedLanguageKey() const
 
 void LanguageSelectionWidget::retranslate()
 {
-    QString text = tr("Don't see your language or the quality is poor?<br/><a href=\"%1\">Help us with translations!</a>")
-                       .arg(BuildConfig.TRANSLATIONS_URL);
-    m_helpUsLabel->setText(text);
+    if (BuildConfig.TRANSLATIONS_URL.isEmpty()) {
+        m_helpUsLabel->setVisible(false);
+    } else {
+        QString text = tr("Don't see your language or the quality is poor?<br/><a href=\"%1\">Help us with translations!</a>")
+                           .arg(BuildConfig.TRANSLATIONS_URL);
+        m_helpUsLabel->setText(text);
+        m_helpUsLabel->setVisible(true);
+    }
     m_formatCheckbox->setText(tr("Use system regional standards"));
 }
 
