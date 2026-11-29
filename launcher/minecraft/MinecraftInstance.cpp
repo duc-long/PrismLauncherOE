@@ -1504,33 +1504,90 @@ void MinecraftInstance::exportOfflineSkin(AuthSessionPtr session)
         }
     }
 
-    // 3. Export for OptiFine & Entity Texture Features (ETF) in resourcepacks/OfflineSkin
-    // CRITICAL: We DO NOT overwrite global steve.png or alex.png in textures/entity!
-    // Overwriting global steve.png causes ALL other offline players to turn into clones.
-    // Instead, we use OptiFine / ETF targeted property rules:
-    //   skins.1=2
-    //   name.1=<player_name>
-    // This strictly isolates the skin to this player only. Other players render as standard Steve/Alex.
+    // 3. Export for Vanilla Resource Pack, OptiFine & Entity Texture Features (ETF) in resourcepacks/OfflineSkin
     QString rpDir = FS::PathCombine(gameRoot(), "resourcepacks/OfflineSkin");
 
-    // Clean up any legacy global fallback files from previous versions that caused player cloning
-    QString legacyEntityDir = FS::PathCombine(rpDir, "assets/minecraft/textures/entity");
-    if (QDir(legacyEntityDir).exists()) {
-        QFile::remove(FS::PathCombine(legacyEntityDir, "steve.png"));
-        QFile::remove(FS::PathCombine(legacyEntityDir, "alex.png"));
-        FS::deletePath(FS::PathCombine(legacyEntityDir, "player"));
+    // Dynamic pack_format based on Minecraft version
+    QString mcVersion = m_components ? m_components->getComponentVersion("net.minecraft") : QString();
+    int packFormat = 6;
+    if (!mcVersion.isEmpty()) {
+        QStringList parts = mcVersion.split('.');
+        if (parts.size() >= 2) {
+            int major = parts[0].toInt();
+            int minor = parts[1].toInt();
+            int patch = parts.size() > 2 ? parts[2].toInt() : 0;
+            if (major == 1) {
+                if (minor >= 21) {
+                    packFormat = (patch >= 4) ? 46 : ((patch >= 2) ? 42 : 34);
+                } else if (minor == 20) {
+                    packFormat = (patch >= 5) ? 32 : ((patch >= 3) ? 22 : ((patch == 2) ? 18 : 15));
+                } else if (minor == 19) {
+                    packFormat = (patch >= 4) ? 13 : 12;
+                } else if (minor == 18) {
+                    packFormat = (patch >= 2) ? 9 : 8;
+                } else if (minor == 17) {
+                    packFormat = 7;
+                } else if (minor == 16) {
+                    packFormat = (patch >= 2) ? 6 : 5;
+                } else if (minor == 15) {
+                    packFormat = 5;
+                } else if (minor >= 13) {
+                    packFormat = 4;
+                } else if (minor >= 11) {
+                    packFormat = 3;
+                } else if (minor >= 9) {
+                    packFormat = 2;
+                } else {
+                    packFormat = 1;
+                }
+            }
+        }
     }
 
-    // Setup OptiFine / ETF directories
+    // 3.1. Vanilla fallback: Write player skin into standard entity texture paths
+    QString entityDir = FS::PathCombine(rpDir, "assets/minecraft/textures/entity");
+    if (!session->skin_data.isEmpty() && FS::ensureFolderPathExists(entityDir)) {
+        QFile steveVanilla(FS::PathCombine(entityDir, "steve.png"));
+        if (steveVanilla.open(QIODevice::WriteOnly)) {
+            steveVanilla.write(session->skin_data);
+            steveVanilla.close();
+        }
+        QFile alexVanilla(FS::PathCombine(entityDir, "alex.png"));
+        if (alexVanilla.open(QIODevice::WriteOnly)) {
+            alexVanilla.write(session->skin_data);
+            alexVanilla.close();
+        }
+
+        // Modern 1.19.3+ player model subdirectories
+        QString wideDir = FS::PathCombine(entityDir, "player/wide");
+        QString slimDir = FS::PathCombine(entityDir, "player/slim");
+        if (FS::ensureFolderPathExists(wideDir) && FS::ensureFolderPathExists(slimDir)) {
+            QFile wideSteve(FS::PathCombine(wideDir, "steve.png"));
+            if (wideSteve.open(QIODevice::WriteOnly)) {
+                wideSteve.write(session->skin_data);
+                wideSteve.close();
+            }
+            QFile slimAlex(FS::PathCombine(slimDir, "alex.png"));
+            if (slimAlex.open(QIODevice::WriteOnly)) {
+                slimAlex.write(session->skin_data);
+                slimAlex.close();
+            }
+        }
+    }
+
+    // 3.2. Setup OptiFine / ETF directories & targeted rules
     QString optifineMobDir = FS::PathCombine(rpDir, "assets/minecraft/optifine/mob");
     QString optifineRandomDir = FS::PathCombine(rpDir, "assets/minecraft/optifine/random/entity");
     QString optifineCapesDir = FS::PathCombine(rpDir, "assets/minecraft/optifine/capes");
 
     if (FS::ensureFolderPathExists(optifineMobDir) && FS::ensureFolderPathExists(optifineRandomDir)) {
-        // pack.mcmeta with multi-version format support
+        // pack.mcmeta with dynamic version pack_format and multi-format support
         QFile mcmeta(FS::PathCombine(rpDir, "pack.mcmeta"));
         if (mcmeta.open(QIODevice::WriteOnly)) {
-            mcmeta.write("{\"pack\":{\"pack_format\":15,\"supported_formats\":{\"min_inclusive\":1,\"max_inclusive\":99},\"description\":\"Offline Player Skin & Cape (Targeted)\"}}");
+            QString mcmetaJson = QString(
+                "{\"pack\":{\"pack_format\":%1,\"supported_formats\":{\"min_inclusive\":1,\"max_inclusive\":99},\"description\":\"Offline Player Skin\"}}"
+            ).arg(packFormat);
+            mcmeta.write(mcmetaJson.toUtf8());
             mcmeta.close();
         }
 

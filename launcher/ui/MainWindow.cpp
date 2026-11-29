@@ -305,6 +305,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         connect(newsLabel, &QAbstractButton::clicked, this, &MainWindow::newsButtonClicked);
         connect(m_newsChecker.get(), &NewsChecker::newsLoaded, this, &MainWindow::updateNewsLabel);
         if (BuildConfig.NEWS_RSS_URL.isEmpty()) {
+            removeToolBar(ui->newsToolBar);
             ui->newsToolBar->setVisible(false);
         } else {
             updateNewsLabel();
@@ -817,6 +818,7 @@ bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
 void MainWindow::updateNewsLabel()
 {
     if (BuildConfig.NEWS_RSS_URL.isEmpty()) {
+        removeToolBar(ui->newsToolBar);
         ui->newsToolBar->setVisible(false);
         return;
     }
