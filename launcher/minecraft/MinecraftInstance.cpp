@@ -39,6 +39,8 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QImage>
+#include <QPainter>
 #include "Application.h"
 #include "BuildConfig.h"
 #include "Json.h"
@@ -1575,7 +1577,27 @@ void MinecraftInstance::exportOfflineSkin(AuthSessionPtr session)
         }
     }
 
-    // 3.2. Setup OptiFine / ETF directories & targeted rules
+    // 3.2. Export custom Elytra wings texture from cape data
+    if (!session->cape_data.isEmpty() && FS::ensureFolderPathExists(entityDir)) {
+        QImage capeImage;
+        if (capeImage.loadFromData(session->cape_data, "PNG")) {
+            QImage elytraImage(64, 32, QImage::Format_RGBA8888);
+            elytraImage.fill(Qt::transparent);
+
+            QPainter painter(&elytraImage);
+            painter.drawImage(0, 0, capeImage);
+
+            QRect wingSrc(0, 0, qMin(17, capeImage.width()), qMin(22, capeImage.height()));
+            QImage wing = capeImage.copy(wingSrc).scaled(12, 20, Qt::IgnoreAspectRatio, Qt::FastTransformation);
+            painter.drawImage(22, 2, wing);
+            painter.drawImage(34, 2, wing.mirrored(true, false));
+            painter.end();
+
+            elytraImage.save(FS::PathCombine(entityDir, "elytra.png"), "PNG");
+        }
+    }
+
+    // 3.3. Setup OptiFine / ETF directories & targeted rules
     QString optifineMobDir = FS::PathCombine(rpDir, "assets/minecraft/optifine/mob");
     QString optifineRandomDir = FS::PathCombine(rpDir, "assets/minecraft/optifine/random/entity");
     QString optifineCapesDir = FS::PathCombine(rpDir, "assets/minecraft/optifine/capes");
