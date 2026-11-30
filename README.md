@@ -6,15 +6,15 @@
 </picture>
 </p>
 
-<h1 align="center">Prism Launcher (Offline Edition)</h1>
+<h1 align="center">Prism Launcher OE (Offline Edition)</h1>
 
 <p align="center">
   <b>A lightweight, privacy-focused, high-performance Minecraft launcher with native offline skin management, unrestricted multiplayer freedom, and hardware-tailored CPU/GPU scheduling.</b>
 </p>
 
 <p align="center">
+  <a href="https://github.com/duc-long/PrismLauncherOE/releases"><img src="https://img.shields.io/github/v/release/duc-long/PrismLauncherOE?label=Release&style=flat-square" alt="Latest Release"></a>
   <a href="https://github.com/duc-long/PrismLauncherOE/actions"><img src="https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncherOE/build.yml?branch=develop&label=Build&style=flat-square" alt="Build Status"></a>
-  <a href="https://github.com/duc-long/PrismLauncherOE/actions"><img src="https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncherOE/nix.yml?branch=develop&label=Nix%20Checks&style=flat-square" alt="Nix Status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
@@ -80,18 +80,17 @@ Fine-tuned default G1GC parameters designed to eliminate frame spikes while keep
 
 ## 📦 Downloads & Installation
 
-Automated builds for all supported platforms are generated continuously via GitHub Actions:
+Official pre-built releases can be downloaded directly from the **[GitHub Releases Page](https://github.com/duc-long/PrismLauncherOE/releases/latest)**:
 
-| Platform | Build Type | Status | Download Link |
+| Platform | Package | Description | Direct Download Link |
 | :--- | :--- | :--- | :--- |
-| **Windows x64** | MSVC Release | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncherOE/build.yml?branch=develop&label=MSVC&style=flat-square)](https://github.com/duc-long/PrismLauncherOE/actions) | [Latest Windows Build](https://github.com/duc-long/PrismLauncherOE/actions?query=branch%3Adevelop+is%3Asuccess) |
-| **Windows ARM64** | MSVC ARM64 Release | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncherOE/build.yml?branch=develop&label=ARM64&style=flat-square)](https://github.com/duc-long/PrismLauncherOE/actions) | [Latest ARM64 Build](https://github.com/duc-long/PrismLauncherOE/actions?query=branch%3Adevelop+is%3Asuccess) |
-| **Linux x86_64** | Portable Tarball | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncherOE/build.yml?branch=develop&label=Linux&style=flat-square)](https://github.com/duc-long/PrismLauncherOE/actions) | [Latest Linux Build](https://github.com/duc-long/PrismLauncherOE/actions?query=branch%3Adevelop+is%3Asuccess) |
-| **macOS** | Universal Bundle | [![Build](https://img.shields.io/github/actions/workflow/status/duc-long/PrismLauncherOE/build.yml?branch=develop&label=macOS&style=flat-square)](https://github.com/duc-long/PrismLauncherOE/actions) | [Latest macOS Build](https://github.com/duc-long/PrismLauncherOE/actions?query=branch%3Adevelop+is%3Asuccess) |
+| **Windows x64** | `PrismLauncherOE-Windows-MSVC-Setup-*.exe` | Installer (Recommended) | [Download Latest Releases](https://github.com/duc-long/PrismLauncherOE/releases/latest) |
+| **Windows x64** | `PrismLauncherOE-Windows-MSVC-Portable-*.zip` | Portable Zip | [Download Latest Releases](https://github.com/duc-long/PrismLauncherOE/releases/latest) |
+| **Windows ARM64** | `PrismLauncherOE-Windows-MSVC-arm64-Setup-*.exe` | Native ARM64 Installer | [Download Latest Releases](https://github.com/duc-long/PrismLauncherOE/releases/latest) |
+| **Linux x86_64** | `PrismLauncherOE-Linux-x86_64.AppImage` | AppImage | [Download Latest Releases](https://github.com/duc-long/PrismLauncherOE/releases/latest) |
+| **macOS** | `PrismLauncherOE-macOS-*.dmg` / `*.zip` | Universal DMG / Zip | [Download Latest Releases](https://github.com/duc-long/PrismLauncherOE/releases/latest) |
 
-1. Go to the [GitHub Actions tab](https://github.com/duc-long/PrismLauncherOE/actions).
-2. Select the latest successful workflow run on the `develop` branch.
-3. Scroll down to the **Artifacts** section and download the package for your operating system.
+You can also download automated CI continuous artifacts directly from the [GitHub Actions tab](https://github.com/duc-long/PrismLauncherOE/actions) on any commit.
 
 ---
 

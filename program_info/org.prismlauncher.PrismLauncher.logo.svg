@@ -69,4 +69,9 @@
    </cc:License>
   </rdf:RDF>
  </metadata>
+
+ <g id="oe-badge" transform="translate(29.2, 2.2)">
+  <rect width="8.2" height="3.8" rx="0.9" ry="0.9" fill="#00f5d4"/>
+  <text x="4.1" y="2.85" font-family="'Segoe UI', 'Ubuntu', 'Inter', sans-serif" font-weight="900" font-size="2.6" fill="#14191e" text-anchor="middle">OE</text>
+ </g>
 </svg>

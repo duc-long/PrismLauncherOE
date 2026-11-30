@@ -21,4 +21,9 @@
   <path d="m16.746 6.9737 2.8639 4.9609c0.33073 0 2.6991-1.3672 2.8644-1.6536 0.16536-0.28642 0.16536-3.0209 0-3.3073l-2.8644 1.6536z" fill="#00f5d4" stroke-width=".26458"/>
  </g>
  <path d="m3.8299 4.8948c-0.14551 0.25205-0.14553 2.6584 0 2.9104 0.14553 0.25204 2.2292 1.4552 2.5203 1.4552v-2.9104z" fill="#b5179e" stroke-width=".26458"/>
+
+ <g id="oe-icon-badge" transform="translate(7.2, 8.6)">
+  <rect width="5.1" height="3.6" rx="0.8" ry="0.8" fill="#14191e" stroke="#00f5d4" stroke-width="0.3"/>
+  <text x="2.55" y="2.65" font-family="'Segoe UI', 'Ubuntu', 'Inter', sans-serif" font-weight="900" font-size="2.4" fill="#00f5d4" text-anchor="middle">OE</text>
+ </g>
 </svg>

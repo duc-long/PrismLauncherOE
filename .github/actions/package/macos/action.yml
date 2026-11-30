@@ -62,7 +62,8 @@ runs:
         cmake --install ${{ env.BUILD_DIR }} --config ${{ inputs.build-type }}
 
         cd ${{ env.INSTALL_DIR }}
-        chmod +x "PrismLauncher.app/Contents/MacOS/prismlauncher"
+        APP_DIR=$(ls -d PrismLauncher*.app | head -n 1)
+        chmod +x "$APP_DIR/Contents/MacOS/prismlauncher"
 
         if [ -n '${{ inputs.apple-codesign-id }}' ]; then
           APPLE_CODESIGN_ID='${{ inputs.apple-codesign-id }}'
@@ -72,8 +73,8 @@ runs:
           ENTITLEMENTS_FILE='../program_info/AdhocSignedApp.entitlements'
         fi
 
-        sudo codesign --sign "$APPLE_CODESIGN_ID" --deep --force --entitlements "$ENTITLEMENTS_FILE" --options runtime "PrismLauncher.app/Contents/MacOS/prismlauncher"
-        mv "PrismLauncher.app" "Prism Launcher.app"
+        sudo codesign --sign "$APPLE_CODESIGN_ID" --deep --force --entitlements "$ENTITLEMENTS_FILE" --options runtime "$APP_DIR/Contents/MacOS/prismlauncher"
+        mv "$APP_DIR" "Prism Launcher OE.app"
 
     - name: Notarize
       shell: bash
@@ -83,18 +84,18 @@ runs:
         cd ${{ env.INSTALL_DIR }}
 
         if [ -n '${{ inputs.apple-notarize-password }}' ]; then
-          ditto -c -k --sequesterRsrc --keepParent "Prism Launcher.app" ../PrismLauncher.zip
+          ditto -c -k --sequesterRsrc --keepParent "Prism Launcher OE.app" ../PrismLauncher.zip
           xcrun notarytool submit ../PrismLauncher.zip \
             --wait --progress \
             --apple-id '${{ inputs.apple-notarize-apple-id }}' \
             --team-id '${{ inputs.apple-notarize-team-id }}' \
             --password '${{ inputs.apple-notarize-password }}'
 
-          xcrun stapler staple "Prism Launcher.app"
+          xcrun stapler staple "Prism Launcher OE.app"
         else
           echo ":warning: Skipping notarization as credentials are not present." >> $GITHUB_STEP_SUMMARY
         fi
-        ditto -c -k --sequesterRsrc --keepParent "Prism Launcher.app" ../PrismLauncher.zip
+        ditto -c -k --sequesterRsrc --keepParent "Prism Launcher OE.app" ../PrismLauncher.zip
 
     - name: Create DMG
       shell: bash
@@ -104,12 +105,12 @@ runs:
         cd ${{ env.INSTALL_DIR }}
 
         mkdir -p src
-        cp -R "Prism Launcher.app" src/
+        cp -R "Prism Launcher OE.app" src/
 
         ln -s /Applications src/
 
         hdiutil create \
-            -volname "Prism Launcher ${{ inputs.version }}" \
+            -volname "Prism Launcher OE ${{ inputs.version }}" \
             -srcfolder src \
             -ov -format ULMO \
             "../PrismLauncher.dmg"
@@ -137,11 +138,11 @@ runs:
     - name: Upload binary tarball
       uses: actions/upload-artifact@v7
       with:
-        name: PrismLauncher-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}
+        name: PrismLauncherOE-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}
         path: PrismLauncher.zip
 
     - name: Upload disk image
       uses: actions/upload-artifact@v7
       with:
-        name: PrismLauncher-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}.dmg
+        name: PrismLauncherOE-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}.dmg
         path: PrismLauncher.dmg

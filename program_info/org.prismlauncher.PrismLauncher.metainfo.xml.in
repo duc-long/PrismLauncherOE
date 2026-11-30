@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop">
   <id>@Launcher_AppID@</id>
-  <name>Prism Launcher (Offline Edition)</name>
+  <name>Prism Launcher OE</name>
   <summary>Custom Minecraft Launcher with native offline account and custom skin/cape support</summary>
   <developer id="io.github.duc-long">
-    <name>Prism Launcher (Offline Edition) Contributors</name>
+    <name>Prism Launcher OE Contributors</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
   <description>
-    <p>Prism Launcher (Offline Edition) is a custom launcher for Minecraft that focuses on predictability, long term stability and offline account flexibility.</p>
+    <p>Prism Launcher OE (Offline Edition) is a custom launcher for Minecraft that focuses on predictability, long term stability and offline account flexibility.</p>
     <p>Features:</p>
     <ul>
       <li>Native offline account support with local skin and cape/elytra customizer</li>
