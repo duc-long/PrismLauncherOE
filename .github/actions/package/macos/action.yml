@@ -63,7 +63,7 @@ runs:
 
         cd ${{ env.INSTALL_DIR }}
         APP_DIR=$(ls -d PrismLauncher*.app | head -n 1)
-        chmod +x "$APP_DIR/Contents/MacOS/prismlauncher"
+        chmod +x "$APP_DIR/Contents/MacOS/"*
 
         if [ -n '${{ inputs.apple-codesign-id }}' ]; then
           APPLE_CODESIGN_ID='${{ inputs.apple-codesign-id }}'
@@ -73,7 +73,11 @@ runs:
           ENTITLEMENTS_FILE='../program_info/AdhocSignedApp.entitlements'
         fi
 
-        sudo codesign --sign "$APPLE_CODESIGN_ID" --deep --force --entitlements "$ENTITLEMENTS_FILE" --options runtime "$APP_DIR/Contents/MacOS/prismlauncher"
+        for f in "$APP_DIR/Contents/MacOS/"*; do
+          if [ -f "$f" ]; then
+            sudo codesign --sign "$APPLE_CODESIGN_ID" --deep --force --entitlements "$ENTITLEMENTS_FILE" --options runtime "$f"
+          fi
+        done
         mv "$APP_DIR" "Prism Launcher OE.app"
 
     - name: Notarize
